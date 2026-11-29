@@ -47,7 +47,10 @@ observations.
 6. Type into a form without saving, wait for a later build: nothing is lost and the update applies only after saving or
    leaving the field empty.
 
-Not yet performed: all of the above on physical devices.
+### Stage 1 acceptance record
+
+Accepted by the owner on 2026-11-29 on a physical device: the owner reported that the checks above worked. Device,
+browser and build identifiers were not recorded.
 
 ## Stage 0 manual acceptance on devices
 
