@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createLesson, addGrade, addBehavior, setAttendance, addSlot } from "@/infrastructure/database/diaryRepository";
 import { hashPin } from "@/features/auth/pin";
 import { createDb, type Db } from "@/infrastructure/database/db";
 import {
@@ -35,6 +36,27 @@ async function seed(target: Db) {
   await addStudent(target, schoolClass.id, { registerNumber: 1, lastName: "Testowy", firstName: "Jan" });
   await addSubject(target, schoolClass.id, "Plastyka");
   await updateSettings(target, { userPin: await hashPin("1234") });
+  const subject = (await target.subjects.toArray())[0];
+  const enrollment = (await target.enrollments.toArray())[0];
+  await addSlot(target, schoolClass.id, { subjectId: subject.id, weekday: 1, startTime: "08:00", endTime: "08:45" });
+  const lesson = await createLesson(target, schoolClass.id, "2026-11-30", {
+    subjectId: subject.id,
+    startTime: "08:00",
+    endTime: "08:45",
+    topic: "Temat",
+  });
+  await setAttendance(target, lesson.id, enrollment.id, "late");
+  await addGrade(target, enrollment.id, {
+    subjectId: subject.id,
+    lessonId: lesson.id,
+    date: "2026-11-30",
+    value: 4,
+    modifier: "+",
+    reason: "kartkówka",
+    description: "",
+    notifyParents: false,
+  });
+  await addBehavior(target, enrollment.id, { date: "2026-11-30", kind: "praise", text: "Brawo" });
 }
 
 describe("backup", () => {
@@ -54,6 +76,25 @@ describe("backup", () => {
     });
     expect(await other.students.count()).toBe(1);
     expect((await other.settings.get("app"))?.userPin).not.toBeNull();
+    await other.delete();
+  });
+
+  it("restores diary data and migrates a version 1 backup without it", async () => {
+    await seed(db);
+    const current = JSON.parse(JSON.stringify(await createBackup(db, "b")));
+    expect(parseBackup(current).data.grades).toHaveLength(1);
+
+    const legacy = JSON.parse(JSON.stringify(current));
+    legacy.formatVersion = 1;
+    for (const key of ["timetableSlots", "lessons", "attendance", "grades", "behaviorEntries"]) delete legacy.data[key];
+    const parsed = parseBackup(legacy);
+    expect(parsed.formatVersion).toBe(BACKUP_FORMAT_VERSION);
+    expect(parsed.data.lessons).toEqual([]);
+
+    const other = createDb(`librus-${Math.random()}`);
+    await restoreBackup(other, parseBackup(current));
+    expect(await other.attendance.count()).toBe(1);
+    expect(await other.behaviorEntries.count()).toBe(1);
     await other.delete();
   });
 
@@ -84,6 +125,8 @@ describe("backup", () => {
     expect(() => parseBackup(broken((c) => (c.data.enrollments[0].classId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => c.data.classes.push(c.data.classes[0])))).toThrow(/powtórzone/);
     expect(() => parseBackup(broken((c) => (c.data.settings.activeYearId = "missing")))).toThrow(BackupError);
+    expect(() => parseBackup(broken((c) => (c.data.attendance[0].lessonId = "missing")))).toThrow(/powiązania/);
+    expect(() => parseBackup(broken((c) => (c.data.grades[0].value = 9)))).toThrow(BackupError);
   });
 
   it("rolls back a failing restore and keeps current data", async () => {

@@ -7,11 +7,13 @@ import type {
   Student,
   Subject,
 } from "@/features/school/types";
+import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
+import { isAttendanceStatus, validateGrade } from "@/features/diary/rules";
 import type { Db } from "@/infrastructure/database/db";
 
 export const BACKUP_FORMAT = "librus-backup";
 // Independent of the Dexie schema version. Add a migration step in `migrateToCurrent` when it changes.
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 
 export interface BackupData {
   settings: Settings;
@@ -21,6 +23,11 @@ export interface BackupData {
   students: Student[];
   enrollments: Enrollment[];
   subjects: Subject[];
+  timetableSlots: TimetableSlot[];
+  lessons: Lesson[];
+  attendance: Attendance[];
+  grades: Grade[];
+  behaviorEntries: BehaviorEntry[];
 }
 
 export interface BackupEnvelope {
@@ -38,8 +45,25 @@ export function backupFileName(date: Date): string {
   return `librus-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
 }
 
+function allTables(db: Db) {
+  return [
+    db.settings,
+    db.sessions,
+    db.years,
+    db.classes,
+    db.students,
+    db.enrollments,
+    db.subjects,
+    db.timetableSlots,
+    db.lessons,
+    db.attendance,
+    db.grades,
+    db.behaviorEntries,
+  ];
+}
+
 export async function createBackup(db: Db, buildId: string, now: Date = new Date()): Promise<BackupEnvelope> {
-  const tables = [db.settings, db.sessions, db.years, db.classes, db.students, db.enrollments, db.subjects];
+  const tables = allTables(db);
   return db.transaction("r", tables, async () => {
     const settings = await db.settings.get("app");
     if (!settings) throw new BackupError("Brak danych do zapisania w kopii zapasowej.");
@@ -56,6 +80,11 @@ export async function createBackup(db: Db, buildId: string, now: Date = new Date
         students: await db.students.toArray(),
         enrollments: await db.enrollments.toArray(),
         subjects: await db.subjects.toArray(),
+        timetableSlots: await db.timetableSlots.toArray(),
+        lessons: await db.lessons.toArray(),
+        attendance: await db.attendance.toArray(),
+        grades: await db.grades.toArray(),
+        behaviorEntries: await db.behaviorEntries.toArray(),
       },
     };
   });
@@ -91,9 +120,15 @@ function ensureUniqueIds(items: { id: string }[], name: string) {
   }
 }
 
+// Each step upgrades `data` from format version N to N + 1.
 function migrateToCurrent(envelope: Raw): Raw {
-  // Only format version 1 exists. Future versions: transform `envelope.data` step by step up to the current version.
-  return envelope;
+  let version = envelope.formatVersion as number;
+  const data = isRecord(envelope.data) ? { ...envelope.data } : envelope.data;
+  if (version === 1 && isRecord(data)) {
+    for (const table of ["timetableSlots", "lessons", "attendance", "grades", "behaviorEntries"]) data[table] ??= [];
+    version = 2;
+  }
+  return { ...envelope, formatVersion: version, data };
 }
 
 export function parseBackup(raw: unknown): BackupEnvelope {
@@ -139,6 +174,61 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     (i) => isString(i.id) && isString(i.studentId) && isString(i.classId) && Number.isInteger(i.registerNumber),
   );
   const subjects = records(data.subjects, "subjects", (i) => isString(i.id) && isString(i.classId) && isString(i.name));
+  const slots = records(
+    data.timetableSlots,
+    "timetableSlots",
+    (i) =>
+      isString(i.id) &&
+      isString(i.classId) &&
+      isString(i.subjectId) &&
+      Number.isInteger(i.weekday) &&
+      isString(i.startTime) &&
+      isString(i.endTime),
+  );
+  const lessons = records(
+    data.lessons,
+    "lessons",
+    (i) =>
+      isString(i.id) &&
+      isString(i.classId) &&
+      isString(i.subjectId) &&
+      isString(i.date) &&
+      isString(i.startTime) &&
+      isString(i.endTime) &&
+      typeof i.topic === "string" &&
+      isNullableString(i.slotId),
+  );
+  const attendance = records(
+    data.attendance,
+    "attendance",
+    (i) => isString(i.id) && isString(i.enrollmentId) && isString(i.lessonId) && isAttendanceStatus(i.status),
+  );
+  const grades = records(
+    data.grades,
+    "grades",
+    (i) =>
+      isString(i.id) &&
+      isString(i.enrollmentId) &&
+      isString(i.subjectId) &&
+      isNullableString(i.lessonId) &&
+      isString(i.date) &&
+      typeof i.value === "number" &&
+      (i.modifier === null || i.modifier === "+" || i.modifier === "-") &&
+      validateGrade(i.value, i.modifier as "+" | "-" | null).ok &&
+      typeof i.reason === "string" &&
+      typeof i.description === "string" &&
+      typeof i.notifyParents === "boolean",
+  );
+  const behaviorEntries = records(
+    data.behaviorEntries,
+    "behaviorEntries",
+    (i) =>
+      isString(i.id) &&
+      isString(i.enrollmentId) &&
+      isString(i.date) &&
+      (i.kind === "remark" || i.kind === "praise") &&
+      typeof i.text === "string",
+  );
 
   for (const [items, name] of [
     [sessions, "sessions"],
@@ -147,6 +237,11 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     [students, "students"],
     [enrollments, "enrollments"],
     [subjects, "subjects"],
+    [slots, "timetableSlots"],
+    [lessons, "lessons"],
+    [attendance, "attendance"],
+    [grades, "grades"],
+    [behaviorEntries, "behaviorEntries"],
   ] as const) {
     ensureUniqueIds(items as unknown as { id: string }[], name);
   }
@@ -156,13 +251,28 @@ export function parseBackup(raw: unknown): BackupEnvelope {
   const yearIds = ids(years);
   const classIds = ids(classes);
   const studentIds = ids(students);
+  const subjectIds = ids(subjects);
+  const enrollmentIds = ids(enrollments);
+  const lessonIds = ids(lessons);
   const referencesValid =
     sessionIds.has(settings.activeSessionId as string) &&
     yearIds.has(settings.activeYearId as string) &&
     years.every((item) => sessionIds.has(item.sessionId as string)) &&
     classes.every((item) => yearIds.has(item.yearId as string)) &&
     enrollments.every((item) => studentIds.has(item.studentId as string) && classIds.has(item.classId as string)) &&
-    subjects.every((item) => classIds.has(item.classId as string));
+    subjects.every((item) => classIds.has(item.classId as string)) &&
+    slots.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
+    lessons.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
+    attendance.every(
+      (item) => enrollmentIds.has(item.enrollmentId as string) && lessonIds.has(item.lessonId as string),
+    ) &&
+    grades.every(
+      (item) =>
+        enrollmentIds.has(item.enrollmentId as string) &&
+        subjectIds.has(item.subjectId as string) &&
+        (item.lessonId === null || lessonIds.has(item.lessonId as string)),
+    ) &&
+    behaviorEntries.every((item) => enrollmentIds.has(item.enrollmentId as string));
   if (!referencesValid) fail("Plik kopii zapasowej jest uszkodzony (niespójne powiązania danych).");
 
   return {
@@ -178,6 +288,11 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       students: students as unknown as Student[],
       enrollments: enrollments as unknown as Enrollment[],
       subjects: subjects as unknown as Subject[],
+      timetableSlots: slots as unknown as TimetableSlot[],
+      lessons: lessons as unknown as Lesson[],
+      attendance: attendance as unknown as Attendance[],
+      grades: grades as unknown as Grade[],
+      behaviorEntries: behaviorEntries as unknown as BehaviorEntry[],
     },
   };
 }
@@ -195,7 +310,7 @@ export function parseBackupText(text: string): BackupEnvelope {
 // Replaces all data in one transaction; a failure rolls back and leaves current data untouched.
 export async function restoreBackup(db: Db, envelope: BackupEnvelope): Promise<void> {
   const { data } = envelope;
-  const tables = [db.settings, db.sessions, db.years, db.classes, db.students, db.enrollments, db.subjects];
+  const tables = allTables(db);
   await db.transaction("rw", tables, async () => {
     await Promise.all(tables.map((table) => table.clear()));
     await db.settings.add(data.settings);
@@ -205,5 +320,10 @@ export async function restoreBackup(db: Db, envelope: BackupEnvelope): Promise<v
     await db.students.bulkAdd(data.students);
     await db.enrollments.bulkAdd(data.enrollments);
     await db.subjects.bulkAdd(data.subjects);
+    await db.timetableSlots.bulkAdd(data.timetableSlots);
+    await db.lessons.bulkAdd(data.lessons);
+    await db.attendance.bulkAdd(data.attendance);
+    await db.grades.bulkAdd(data.grades);
+    await db.behaviorEntries.bulkAdd(data.behaviorEntries);
   });
 }
