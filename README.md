@@ -8,9 +8,9 @@ stays in the browser's IndexedDB; manual backups are essential.
 
 ## Project status
 
-Stage 0 (project bootstrap) is accepted. Stage 1 (foundation) is implemented and awaiting acceptance on physical
-devices: classes, students, subjects, PINs, settings and manual backup/restore. Diary, organization and year-completion
-features are not implemented yet. See [the implementation plan](docs/implementation-plan.md).
+Stages 0 (project bootstrap) and 1 (foundation) are accepted. Stage 1 provides classes, students, subjects, PINs,
+settings and manual backup/restore. Diary, organization and year-completion features are not implemented yet. See
+[the implementation plan](docs/implementation-plan.md).
 
 Deployed at <https://kubasejdak-org.github.io/librus/>.
 
