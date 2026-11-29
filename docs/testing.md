@@ -31,7 +31,28 @@ automation cannot establish actual installed-PWA behavior on the target tablet.
 identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
 and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
 
+## Stage 1 manual acceptance on devices
+
+Use the Stage 0 setup (installed app, two deployed builds) and record device, browser, build identifiers and
+observations.
+
+1. First launch on an empty install: the start screen shows no classes and no PIN prompt.
+2. Create a class, add students (check the register-number conflict message) and subjects; fully close the app, enable
+   airplane mode, relaunch: everything is still there.
+3. In Settings set a user PIN: after relaunch the unlock screen appears, a wrong PIN is rejected, the right one opens
+   the app. Set a parent PIN: Settings ask for it.
+4. Save a backup file, then (on a second device or after clearing site data) load it and confirm that classes, students,
+   subjects and PINs are restored; try an invalid file and confirm that nothing changes.
+5. With data entered, deploy a later build and launch the app: it updates without confirmation and all records remain.
+6. Type into a form without saving, wait for a later build: nothing is lost and the update applies only after saving or
+   leaving the field empty.
+
+Not yet performed: all of the above on physical devices.
+
 ## Stage 0 manual acceptance on devices
+
+The Stage 0 checklist below refers to the temporary probe and diagnostic screen that Stage 1 replaced with the real
+database; classes and the unsaved-form scenarios now serve the same purpose.
 
 Targets: Android tablet and phone (Chrome), iOS phone (Chrome; installed via "Add to Home Screen"). Build identifiers
 appear on the start screen. Record device, OS, browser, both build identifiers and what was actually observed.

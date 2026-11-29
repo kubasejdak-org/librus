@@ -1,7 +1,9 @@
 import { createHashRouter, Link, Outlet, RouterProvider } from "react-router";
 import { strings } from "@/shared/strings";
-import { DiagnosticsPage } from "./DiagnosticsPage";
+import { AppProvider } from "./AppProvider";
+import { ClassPage } from "./ClassPage";
 import { HomePage } from "./HomePage";
+import { SettingsPage } from "./SettingsPage";
 
 function Layout() {
   return (
@@ -9,16 +11,19 @@ function Layout() {
       <header className="mb-6">
         <h1 className="text-3xl font-bold">{strings.appName}</h1>
         <p className="text-lg">{strings.appSubtitle}</p>
-        <nav className="mt-3 flex gap-3">
+        <nav className="mt-3 flex gap-4">
           <Link className="inline-flex min-h-12 items-center text-lg underline" to="/">
             {strings.navHome}
           </Link>
-          <Link className="inline-flex min-h-12 items-center text-lg underline" to="/diagnostyka">
-            {strings.navDiagnostics}
+          <Link className="inline-flex min-h-12 items-center text-lg underline" to="/ustawienia">
+            {strings.navSettings}
           </Link>
         </nav>
       </header>
       <Outlet />
+      <footer className="mt-8 text-sm" aria-label={strings.buildId}>
+        {strings.buildId}: <span data-testid="build-id">{__BUILD_ID__}</span>
+      </footer>
     </div>
   );
 }
@@ -28,12 +33,17 @@ const router = createHashRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/diagnostyka", element: <DiagnosticsPage /> },
+      { path: "/klasy/:classId", element: <ClassPage /> },
+      { path: "/ustawienia", element: <SettingsPage /> },
       { path: "*", element: <p>{strings.notFound}</p> },
     ],
   },
 ]);
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <AppProvider>
+      <RouterProvider router={router} />
+    </AppProvider>
+  );
 }
