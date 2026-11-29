@@ -22,10 +22,6 @@ export function StatusPanel() {
   return (
     <dl className="space-y-2 rounded-md border-2 border-black p-4 text-lg">
       <div>
-        <dt className="font-semibold">{strings.buildId}</dt>
-        <dd data-testid="build-id">{__BUILD_ID__}</dd>
-      </div>
-      <div>
         <dd data-testid="online-status">{online ? strings.online : strings.offline}</dd>
       </div>
       <div>

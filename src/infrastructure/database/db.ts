@@ -1,0 +1,52 @@
+import Dexie, { type EntityTable } from "dexie";
+import type {
+  Enrollment,
+  SchoolClass,
+  SchoolSession,
+  SchoolYear,
+  Settings,
+  Student,
+  Subject,
+} from "@/features/school/types";
+
+export const DB_NAME = "librus";
+
+// Dexie schema versions are independent of Git versions. Add a new `db.version(n)` with an `upgrade` for every change;
+// never edit a released version.
+export function createDb(name: string = DB_NAME) {
+  const db = new Dexie(name) as Dexie & {
+    settings: EntityTable<Settings, "id">;
+    sessions: EntityTable<SchoolSession, "id">;
+    years: EntityTable<SchoolYear, "id">;
+    classes: EntityTable<SchoolClass, "id">;
+    students: EntityTable<Student, "id">;
+    enrollments: EntityTable<Enrollment, "id">;
+    subjects: EntityTable<Subject, "id">;
+  };
+  db.version(1).stores({
+    settings: "id",
+    sessions: "id",
+    years: "id, sessionId",
+    classes: "id, yearId",
+    students: "id",
+    enrollments: "id, studentId, classId",
+    subjects: "id, classId",
+  });
+  return db;
+}
+
+export type Db = ReturnType<typeof createDb>;
+
+export type OpenResult = { ok: true; db: Db } | { ok: false; error: unknown };
+
+// A failed open (including a failed upgrade) leaves existing data untouched and is reported, never "fixed" by a reset.
+export async function openDb(name: string = DB_NAME): Promise<OpenResult> {
+  const db = createDb(name);
+  try {
+    await db.open();
+    return { ok: true, db };
+  } catch (error) {
+    db.close();
+    return { ok: false, error };
+  }
+}
