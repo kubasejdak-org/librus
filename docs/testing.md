@@ -23,5 +23,28 @@ supplements automated tests, especially PWA installation and updates.
   status, offline assets.
 
 Use fictional fixtures only. Report commands, outcomes, failures and physical-device checks not yet performed. Browser
-automation cannot establish actual installed-PWA behavior on the target tablet. No tests have been executed yet because
-implementation has not started.
+automation cannot establish actual installed-PWA behavior on the target tablet.
+
+## Running checks
+
+`pnpm lint`, `pnpm test` (Vitest) and `pnpm test:e2e` (Playwright). The e2e command builds two builds with different
+identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
+and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
+
+## Stage 0 manual acceptance on devices
+
+Targets: Android tablet and phone (Chrome), iOS phone (Chrome; installed via "Add to Home Screen"). Build identifiers
+appear on the start screen. Record device, OS, browser, both build identifiers and what was actually observed.
+
+1. Open the deployed URL, note the build identifier A, install the app, and launch it from the home screen.
+2. Save a probe entry and confirm the status shows offline readiness and the persistent storage result.
+3. Enable airplane mode, fully close and relaunch the app: the shell loads and the probe entry is still listed.
+4. Go online; after a second build B is deployed, launch the app and observe whether it switches to B without
+   reinstalling or confirmation; confirm the probe entry survived and shows the build it was saved under.
+5. Type into the unsaved note, wait for B to be deployed, switch away from the app and back (and, where possible, keep a
+   second window open): the note must not be lost, the status must show a deferred update, and B must appear only after
+   saving or discarding.
+6. Check that deep links with `#/diagnostyka` work after reload, offline.
+7. Check touch targets, readability, portrait and landscape.
+
+Not yet performed: all of the above on physical devices.

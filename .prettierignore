@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+dev-dist/
+.e2e-builds/
+playwright-report/
+test-results/
+public/
