@@ -8,7 +8,7 @@ stays in the browser's IndexedDB; manual backups are essential.
 
 ## Project status
 
-Stage 0 (project bootstrap) is implemented and awaiting acceptance on physical devices; see
+Stage 0 (project bootstrap) is implemented and accepted by the owner; Stage 1 has not started. See
 [the implementation plan](docs/implementation-plan.md). The app currently contains only a temporary diagnostic screen
 with a storage probe and an unsaved-edit test field. No school functionality exists yet.
 
