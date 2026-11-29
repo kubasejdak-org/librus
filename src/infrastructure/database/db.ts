@@ -1,3 +1,12 @@
+import type {
+  Assessment,
+  CalendarEvent,
+  Homework,
+  HomeworkCompletion,
+  MessagePreparation,
+  ParentContact,
+  StudentContact,
+} from "@/features/organization/types";
 import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
 import Dexie, { type EntityTable } from "dexie";
 import type {
@@ -28,6 +37,13 @@ export function createDb(name: string = DB_NAME) {
     attendance: EntityTable<Attendance, "id">;
     grades: EntityTable<Grade, "id">;
     behaviorEntries: EntityTable<BehaviorEntry, "id">;
+    homework: EntityTable<Homework, "id">;
+    homeworkCompletions: EntityTable<HomeworkCompletion, "id">;
+    assessments: EntityTable<Assessment, "id">;
+    calendarEvents: EntityTable<CalendarEvent, "id">;
+    parentContacts: EntityTable<ParentContact, "id">;
+    studentContacts: EntityTable<StudentContact, "id">;
+    messagePreparations: EntityTable<MessagePreparation, "id">;
   };
   db.version(1).stores({
     settings: "id",
@@ -45,6 +61,16 @@ export function createDb(name: string = DB_NAME) {
     attendance: "id, lessonId, enrollmentId, &[enrollmentId+lessonId]",
     grades: "id, enrollmentId, subjectId, date",
     behaviorEntries: "id, enrollmentId, date",
+  });
+  // v3 (Stage 3) only adds tables.
+  db.version(3).stores({
+    homework: "id, classId, dueDate",
+    homeworkCompletions: "id, homeworkId, enrollmentId, &[homeworkId+enrollmentId]",
+    assessments: "id, classId, date",
+    calendarEvents: "id, sessionId, date",
+    parentContacts: "id, &email",
+    studentContacts: "id, studentId, contactId, &[studentId+contactId]",
+    messagePreparations: "id, preparedAt",
   });
   return db;
 }

@@ -7,6 +7,9 @@ export interface AppContextValue {
   settings: Settings;
   reloadSettings: () => Promise<void>;
   unlock: () => void;
+  parentUnlocked: boolean;
+  unlockParent: () => void;
+  lockParent: () => void;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

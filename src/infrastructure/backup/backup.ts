@@ -9,11 +9,20 @@ import type {
 } from "@/features/school/types";
 import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
 import { isAttendanceStatus, validateGrade } from "@/features/diary/rules";
+import type {
+  Assessment,
+  CalendarEvent,
+  Homework,
+  HomeworkCompletion,
+  MessagePreparation,
+  ParentContact,
+  StudentContact,
+} from "@/features/organization/types";
 import type { Db } from "@/infrastructure/database/db";
 
 export const BACKUP_FORMAT = "librus-backup";
 // Independent of the Dexie schema version. Add a migration step in `migrateToCurrent` when it changes.
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
 
 export interface BackupData {
   settings: Settings;
@@ -28,6 +37,13 @@ export interface BackupData {
   attendance: Attendance[];
   grades: Grade[];
   behaviorEntries: BehaviorEntry[];
+  homework: Homework[];
+  homeworkCompletions: HomeworkCompletion[];
+  assessments: Assessment[];
+  calendarEvents: CalendarEvent[];
+  parentContacts: ParentContact[];
+  studentContacts: StudentContact[];
+  messagePreparations: MessagePreparation[];
 }
 
 export interface BackupEnvelope {
@@ -59,6 +75,13 @@ function allTables(db: Db) {
     db.attendance,
     db.grades,
     db.behaviorEntries,
+    db.homework,
+    db.homeworkCompletions,
+    db.assessments,
+    db.calendarEvents,
+    db.parentContacts,
+    db.studentContacts,
+    db.messagePreparations,
   ];
 }
 
@@ -85,6 +108,13 @@ export async function createBackup(db: Db, buildId: string, now: Date = new Date
         attendance: await db.attendance.toArray(),
         grades: await db.grades.toArray(),
         behaviorEntries: await db.behaviorEntries.toArray(),
+        homework: await db.homework.toArray(),
+        homeworkCompletions: await db.homeworkCompletions.toArray(),
+        assessments: await db.assessments.toArray(),
+        calendarEvents: await db.calendarEvents.toArray(),
+        parentContacts: await db.parentContacts.toArray(),
+        studentContacts: await db.studentContacts.toArray(),
+        messagePreparations: await db.messagePreparations.toArray(),
       },
     };
   });
@@ -127,6 +157,20 @@ function migrateToCurrent(envelope: Raw): Raw {
   if (version === 1 && isRecord(data)) {
     for (const table of ["timetableSlots", "lessons", "attendance", "grades", "behaviorEntries"]) data[table] ??= [];
     version = 2;
+  }
+  if (version === 2 && isRecord(data)) {
+    for (const table of [
+      "homework",
+      "homeworkCompletions",
+      "assessments",
+      "calendarEvents",
+      "parentContacts",
+      "studentContacts",
+      "messagePreparations",
+    ]) {
+      data[table] ??= [];
+    }
+    version = 3;
   }
   return { ...envelope, formatVersion: version, data };
 }
@@ -219,6 +263,65 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       typeof i.description === "string" &&
       typeof i.notifyParents === "boolean",
   );
+  const homework = records(
+    data.homework,
+    "homework",
+    (i) =>
+      isString(i.id) &&
+      isString(i.classId) &&
+      isString(i.subjectId) &&
+      isString(i.description) &&
+      isString(i.dueDate) &&
+      typeof i.notifyParents === "boolean",
+  );
+  const homeworkCompletions = records(
+    data.homeworkCompletions,
+    "homeworkCompletions",
+    (i) => isString(i.id) && isString(i.homeworkId) && isString(i.enrollmentId) && typeof i.done === "boolean",
+  );
+  const assessments = records(
+    data.assessments,
+    "assessments",
+    (i) =>
+      isString(i.id) &&
+      isString(i.classId) &&
+      isString(i.subjectId) &&
+      (i.kind === "test" || i.kind === "quiz") &&
+      isString(i.date) &&
+      typeof i.studyTopics === "string" &&
+      typeof i.notifyParents === "boolean",
+  );
+  const calendarEvents = records(
+    data.calendarEvents,
+    "calendarEvents",
+    (i) =>
+      isString(i.id) &&
+      isString(i.sessionId) &&
+      isString(i.date) &&
+      isString(i.name) &&
+      typeof i.description === "string",
+  );
+  const parentContacts = records(data.parentContacts, "parentContacts", (i) => isString(i.id) && isString(i.email));
+  const studentContacts = records(
+    data.studentContacts,
+    "studentContacts",
+    (i) => isString(i.id) && isString(i.studentId) && isString(i.contactId),
+  );
+  const isStringArray = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === "string");
+  const messagePreparations = records(
+    data.messagePreparations,
+    "messagePreparations",
+    (i) =>
+      isString(i.id) &&
+      isString(i.preparedAt) &&
+      isString(i.kind) &&
+      isString(i.classId) &&
+      isStringArray(i.studentIds) &&
+      isStringArray(i.to) &&
+      isStringArray(i.bcc) &&
+      typeof i.subject === "string" &&
+      typeof i.body === "string",
+  );
   const behaviorEntries = records(
     data.behaviorEntries,
     "behaviorEntries",
@@ -242,6 +345,13 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     [attendance, "attendance"],
     [grades, "grades"],
     [behaviorEntries, "behaviorEntries"],
+    [homework, "homework"],
+    [homeworkCompletions, "homeworkCompletions"],
+    [assessments, "assessments"],
+    [calendarEvents, "calendarEvents"],
+    [parentContacts, "parentContacts"],
+    [studentContacts, "studentContacts"],
+    [messagePreparations, "messagePreparations"],
   ] as const) {
     ensureUniqueIds(items as unknown as { id: string }[], name);
   }
@@ -254,6 +364,8 @@ export function parseBackup(raw: unknown): BackupEnvelope {
   const subjectIds = ids(subjects);
   const enrollmentIds = ids(enrollments);
   const lessonIds = ids(lessons);
+  const homeworkIds = ids(homework);
+  const contactIds = ids(parentContacts);
   const referencesValid =
     sessionIds.has(settings.activeSessionId as string) &&
     yearIds.has(settings.activeYearId as string) &&
@@ -272,7 +384,16 @@ export function parseBackup(raw: unknown): BackupEnvelope {
         subjectIds.has(item.subjectId as string) &&
         (item.lessonId === null || lessonIds.has(item.lessonId as string)),
     ) &&
-    behaviorEntries.every((item) => enrollmentIds.has(item.enrollmentId as string));
+    behaviorEntries.every((item) => enrollmentIds.has(item.enrollmentId as string)) &&
+    homework.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
+    homeworkCompletions.every(
+      (item) => homeworkIds.has(item.homeworkId as string) && enrollmentIds.has(item.enrollmentId as string),
+    ) &&
+    assessments.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
+    calendarEvents.every((item) => sessionIds.has(item.sessionId as string)) &&
+    studentContacts.every(
+      (item) => studentIds.has(item.studentId as string) && contactIds.has(item.contactId as string),
+    );
   if (!referencesValid) fail("Plik kopii zapasowej jest uszkodzony (niespójne powiązania danych).");
 
   return {
@@ -293,6 +414,13 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       attendance: attendance as unknown as Attendance[],
       grades: grades as unknown as Grade[],
       behaviorEntries: behaviorEntries as unknown as BehaviorEntry[],
+      homework: homework as unknown as Homework[],
+      homeworkCompletions: homeworkCompletions as unknown as HomeworkCompletion[],
+      assessments: assessments as unknown as Assessment[],
+      calendarEvents: calendarEvents as unknown as CalendarEvent[],
+      parentContacts: parentContacts as unknown as ParentContact[],
+      studentContacts: studentContacts as unknown as StudentContact[],
+      messagePreparations: messagePreparations as unknown as MessagePreparation[],
     },
   };
 }
@@ -325,5 +453,12 @@ export async function restoreBackup(db: Db, envelope: BackupEnvelope): Promise<v
     await db.attendance.bulkAdd(data.attendance);
     await db.grades.bulkAdd(data.grades);
     await db.behaviorEntries.bulkAdd(data.behaviorEntries);
+    await db.homework.bulkAdd(data.homework);
+    await db.homeworkCompletions.bulkAdd(data.homeworkCompletions);
+    await db.assessments.bulkAdd(data.assessments);
+    await db.calendarEvents.bulkAdd(data.calendarEvents);
+    await db.parentContacts.bulkAdd(data.parentContacts);
+    await db.studentContacts.bulkAdd(data.studentContacts);
+    await db.messagePreparations.bulkAdd(data.messagePreparations);
   });
 }
