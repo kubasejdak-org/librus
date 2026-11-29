@@ -13,6 +13,7 @@ import {
   renameSubject,
   updateStudent,
 } from "@/infrastructure/database/schoolRepository";
+import { diaryStrings as t } from "@/shared/diaryStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
@@ -253,6 +254,17 @@ export function ClassPage() {
       <h2 className="text-2xl font-bold">
         {strings.className_} {schoolClass.name}
       </h2>
+      <nav aria-label={strings.appSubtitle} className="flex flex-wrap gap-3">
+        <Button asChild>
+          <Link to={`/klasy/${classId}/dzien`}>{t.today}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/oceny`}>{t.gradebookLink}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/plan`}>{t.timetableLink}</Link>
+        </Button>
+      </nav>
       <section className="space-y-3" aria-labelledby="roster-title">
         <h3 id="roster-title" className="text-xl font-bold">
           {strings.rosterTitle}
@@ -274,7 +286,11 @@ export function ClassPage() {
               {roster.map((entry) => (
                 <tr key={entry.enrollment.id}>
                   <td>{entry.enrollment.registerNumber}</td>
-                  <td>{entry.student.lastName}</td>
+                  <td>
+                    <Link className="underline" to={`/klasy/${classId}/uczniowie/${entry.enrollment.id}`}>
+                      {entry.student.lastName}
+                    </Link>
+                  </td>
                   <td>{entry.student.firstName}</td>
                   <td>{schoolClass.name}</td>
                   <td>

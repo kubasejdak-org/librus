@@ -4,6 +4,18 @@
 
 ### Added
 
+- Users can build a timetable for each class with different lessons on each weekday.
+- Users can start a lesson from the timetable or outside it, change its times and subject, and record its topic.
+- Users can mark each student as present, absent, late or excused for every lesson, correct or clear the mark, and mark
+  a student absent for all lessons of a day.
+    - Students without a mark are shown as not marked.
+- Users can add, edit and delete grades from 1 to 6, optionally with + or −, with a subject, reason, description and a
+  parent-notification option.
+- Users can view a class gradebook by subject, a student's grades across subjects, and a day's grades grouped by
+  subject.
+- Users can add, edit and delete free-text remarks and praise, and see their counts per student.
+- Users can browse earlier days and see each student's attendance counts.
+- Backups include the diary data, and backups made by the previous version can still be restored.
 - Users can create classes, add students with a register number, surname and first name, and add and rename subjects for
   each class.
 - A school name and school year are created automatically on first launch and can be edited in the settings.

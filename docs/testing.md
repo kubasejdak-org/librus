@@ -31,6 +31,23 @@ automation cannot establish actual installed-PWA behavior on the target tablet.
 identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
 and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
 
+## Stage 2 manual acceptance on devices
+
+Use the installed app and record device, browser, build identifiers and observations.
+
+1. Add subjects to a class, then build a timetable with different lessons on different weekdays; try an overlapping
+   lesson and confirm it is rejected.
+2. On a weekday, open "Dziś", start a lesson from the timetable and another outside the timetable; edit times and topic.
+3. Mark each attendance status, correct one mark, clear one, and use "Nieobecny cały dzień"; check the day summary.
+4. Add grades (with and without + or −, with and without a lesson), edit and delete one; check the gradebook, the
+   student's grades by subject and the daily grades grouped by subject.
+5. Add a remark and praise to a student; check the counts, edit and delete entries.
+6. Browse earlier and later days and the date field; fully close the app, enable airplane mode, relaunch: all entries
+   remain. Export a backup, import it elsewhere, and check that diary data is restored.
+7. Check touch targets and readability in portrait and landscape.
+
+Not yet performed: all of the above on physical devices.
+
 ## Stage 1 manual acceptance on devices
 
 Use the Stage 0 setup (installed app, two deployed builds) and record device, browser, build identifiers and

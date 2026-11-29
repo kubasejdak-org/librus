@@ -2,6 +2,11 @@ import { createHashRouter, Link, Outlet, RouterProvider } from "react-router";
 import { strings } from "@/shared/strings";
 import { AppProvider } from "./AppProvider";
 import { ClassPage } from "./ClassPage";
+import { DayPage } from "./DayPage";
+import { GradebookPage } from "./GradebookPage";
+import { LessonPage } from "./LessonPage";
+import { StudentPage } from "./StudentPage";
+import { TimetablePage } from "./TimetablePage";
 import { HomePage } from "./HomePage";
 import { SettingsPage } from "./SettingsPage";
 
@@ -34,6 +39,11 @@ const router = createHashRouter([
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/klasy/:classId", element: <ClassPage /> },
+      { path: "/klasy/:classId/plan", element: <TimetablePage /> },
+      { path: "/klasy/:classId/dzien/:date?", element: <DayPage /> },
+      { path: "/klasy/:classId/lekcje/:lessonId", element: <LessonPage /> },
+      { path: "/klasy/:classId/oceny", element: <GradebookPage /> },
+      { path: "/klasy/:classId/uczniowie/:enrollmentId", element: <StudentPage /> },
       { path: "/ustawienia", element: <SettingsPage /> },
       { path: "*", element: <p>{strings.notFound}</p> },
     ],

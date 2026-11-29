@@ -14,7 +14,7 @@ repositories must enforce integrity.
 | Subject            | id, classId, name, archivedAt                                                              |
 | TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                     |
 | Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                       |
-| Attendance         | id, enrollmentId, lessonId or daily scope, status                                          |
+| Attendance         | id, enrollmentId, lessonId, status; unique per student and lesson; no record = not marked  |
 | Grade              | id, enrollmentId, subjectId, optional lessonId, date, value, modifier, reason, description |
 | BehaviorEntry      | id, enrollmentId, date, kind (remark/praise), text                                         |
 | Homework           | id, classId, subjectId, description, dueDate                                               |
@@ -43,6 +43,5 @@ instants. Avoid UTC conversion of calendar-only dates. Index common class/date, 
 Assessment calendar entries should be derived rather than duplicated.
 
 Backup envelope: format identifier, format version, export timestamp and complete data/settings payload. Validate shape,
-references and supported version before import. Test migration from every supported schema. Decide exact attendance
-representation, reset dependency rules, PIN storage/recovery and historical name handling before implementing affected
-features.
+references and supported version before import. Test migration from every supported schema. Decide reset dependency
+rules, PIN storage/recovery and historical name handling before implementing affected features.

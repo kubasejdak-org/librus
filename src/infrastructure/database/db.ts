@@ -1,3 +1,4 @@
+import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
 import Dexie, { type EntityTable } from "dexie";
 import type {
   Enrollment,
@@ -22,6 +23,11 @@ export function createDb(name: string = DB_NAME) {
     students: EntityTable<Student, "id">;
     enrollments: EntityTable<Enrollment, "id">;
     subjects: EntityTable<Subject, "id">;
+    timetableSlots: EntityTable<TimetableSlot, "id">;
+    lessons: EntityTable<Lesson, "id">;
+    attendance: EntityTable<Attendance, "id">;
+    grades: EntityTable<Grade, "id">;
+    behaviorEntries: EntityTable<BehaviorEntry, "id">;
   };
   db.version(1).stores({
     settings: "id",
@@ -31,6 +37,14 @@ export function createDb(name: string = DB_NAME) {
     students: "id",
     enrollments: "id, studentId, classId",
     subjects: "id, classId",
+  });
+  // v2 (Stage 2) only adds tables, so no data migration is needed.
+  db.version(2).stores({
+    timetableSlots: "id, classId",
+    lessons: "id, classId, [classId+date]",
+    attendance: "id, lessonId, enrollmentId, &[enrollmentId+lessonId]",
+    grades: "id, enrollmentId, subjectId, date",
+    behaviorEntries: "id, enrollmentId, date",
   });
   return db;
 }
