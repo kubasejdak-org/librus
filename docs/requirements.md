@@ -1,0 +1,150 @@
+# Librus – Requirements
+
+## Overview
+
+Librus is an unofficial, Polish-language pretend-school register that supports a child's pretend school, not a real
+school administration system. The following requirements are agreed unless marked open. All dates use real device time;
+there is no simulated clock.
+
+## Functional Requirements
+
+### 1. School and students
+
+- [ ] **1.1**: The user can create multiple classes with arbitrary names (e.g. 1A, 4B).
+- [ ] **1.2**: The user can add students with register number, surname and first name, and the roster shows these
+      together with the class.
+    - Student photographs are not supported.
+- [ ] **1.3**: Each class has its own subjects, school hours and timetable, with different lessons per weekday.
+- [ ] **1.4**: Student details aggregate grades across subjects, attendance, lateness, remarks and praise, including
+      counts.
+
+### 2. Lessons and attendance
+
+- [ ] **2.1**: The user manually chooses the current lesson and enters its start and end times.
+    - The current lesson is not inferred automatically.
+- [ ] **2.2**: The user can record lesson topics and browse past days.
+- [ ] **2.3**: Attendance supports present, absent, late, excused by parents and absence for a single lesson.
+    - Open: the distinction between daily absence and single-lesson absence, and the initial unmarked state, are not yet
+      defined. Attendance must not be silently assumed.
+- [ ] **2.4**: The user can correct or delete incorrect attendance entries.
+
+### 3. Grades and behavior
+
+- [ ] **3.1**: The user can record grades 1–6 with plus/minus, subject, reason/type (e.g. quiz), free description and an
+      option to notify parents.
+- [ ] **3.2**: The application provides a class gradebook by subject, individual student grades across subjects, and
+      daily grades grouped by subject with student names and grades.
+    - The user can browse earlier days.
+- [ ] **3.3**: The user can record free-text remarks and praise, without templates or suggestions.
+- [ ] **3.4**: The user can edit and delete individual grades, remarks and praise.
+
+### 4. Homework and assessments
+
+- [ ] **4.1**: Homework has a description, deadline, parent notification option and per-student done/not done tracking.
+- [ ] **4.2**: The user can announce tests and quizzes with dates and study topics.
+    - Announced assessments appear in the calendar.
+    - The user can notify parents about them.
+
+### 5. Calendar
+
+- [ ] **5.1**: The application shows a monthly calendar with real dates and month/year navigation.
+- [ ] **5.2**: The user can create custom events with date, name and description.
+    - Examples: trips, sports days, St Nicholas Day, parent meetings, holidays and ceremonies.
+- [ ] **5.3**: The calendar shows scheduled assessments.
+    - Calendar visual rules are defined in [UI design](ui-design.md).
+
+### 6. Parent communication
+
+- [ ] **6.1**: The user can prepare messages for one student, selected students or an entire class.
+    - Supported content: grades, homework, tests, subject-specific supply lists, trips and general information.
+- [ ] **6.2**: Messages are handed to the configured external email client via `mailto`, with prefilled recipients,
+      subject and body.
+    - The user sends the message manually.
+    - The application does not claim delivery; any history records preparation only.
+- [ ] **6.3**: Parent-controlled permitted addresses and student-to-recipient mappings are provided as planned
+      safeguards.
+    - `mailto` cannot enforce them after the email client opens.
+- [ ] **6.4**: Message preview and group-recipient privacy handling.
+    - Proposed, not yet agreed; group email handling is open.
+
+### 7. End of school year
+
+- [ ] **7.1**: The user can enter final subject grades and conduct grades: wzorowe, bardzo dobre, dobre, poprawne,
+      nieodpowiednie, naganne.
+- [ ] **7.2**: The user can manually add and subtract end-of-year points for work, mistakes or handwriting, and the
+      application shows the total.
+    - Decisions and most counting are left to the child.
+- [ ] **7.3**: The application applies no automatic promotion rules; the child decides on promotion or repeating a
+      class.
+- [ ] **7.4**: Historical records, stable student identity and archived school years are preserved.
+    - Subjects and timetables can be copied to a new school year when appropriate.
+    - A school year can start and end at any real date.
+- [ ] **7.5**: The application generates printable school certificates with grades, conduct and points, leaving first
+      and last name blank for handwriting.
+- [ ] **7.6**: The application generates blank printable trip cards for handwritten completion.
+    - Open: exact print layouts are not yet defined.
+
+### 8. Archive and reset
+
+- [ ] **8.1**: The user can archive and restore students, classes and subjects without losing historical records.
+- [ ] **8.2**: The user can permanently delete individual grades, remarks and praise.
+    - No audit trail is required.
+- [ ] **8.3**: The application provides five reset levels:
+    - reset student entries,
+    - reset class entries while retaining students, subjects and timetable,
+    - start a new school year and archive the previous year,
+    - start a new play session and archive the previous school,
+    - full app reset, which permanently deletes all data and settings.
+- [ ] **8.4**: The first four reset levels require simple confirmation; full reset requires the parent PIN.
+    - Open: the exact scope of dependent records for student and class resets must be defined before implementation.
+
+### 9. Access and backups
+
+- [ ] **9.1**: The user can set and change a local four-digit user PIN.
+    - Open: initial PIN setup and recovery are not yet defined.
+- [ ] **9.2**: A separate parent PIN protects administrative settings, permitted email addresses, backup import and full
+      reset.
+- [ ] **9.3**: The user can manually export and import complete versioned JSON backups.
+    - The application shows the last backup date.
+    - The application reminds the user periodically to back up (seven days proposed).
+- [ ] **9.4**: The application starts with an empty database on first launch.
+    - A sample data generator is available for development only.
+
+## Non-Functional Requirements
+
+### 1. Platform and usability
+
+- [ ] **1.1**: The application is tablet-first, works in portrait and landscape, and is responsive on phones and desktop
+      browsers.
+    - Open: exact class landing navigation is not yet defined.
+- [ ] **1.2**: The user interface is Polish-only with a light theme.
+- [ ] **1.3**: The application uses an original app icon.
+
+### 2. Offline and updates
+
+- [ ] **2.1**: All functionality works offline, except the initial download, updates and external email delivery.
+- [ ] **2.2**: Updates are applied automatically without confirmation and without interrupting active work.
+
+### 3. Data and privacy
+
+- [ ] **3.1**: Data is preserved across application versions from Stage 1, and old backups are migrated.
+    - Downgrade support is not required.
+- [ ] **3.2**: The application contains no tracking, advertising or CDN runtime assets.
+- [ ] **3.3**: The public repository contains only fictional test data.
+
+## Technical Constraints and Requirements
+
+### 1. Platform
+
+- [ ] **1.1**: The application is an installable local-first PWA.
+- [ ] **1.2**: The application has no backend, accounts or synchronization, and no real Librus integration.
+
+### 2. Security
+
+- [ ] **2.1**: PINs are local UI gates, not cryptographic security.
+- [ ] **2.2**: The database and backups are not encrypted.
+
+## Out of scope
+
+Averages, attendance percentages, half-year grades and diplomas are not committed requirements and must not be added by
+default.

@@ -1,0 +1,48 @@
+# Data model
+
+Proposed logical model, not a frozen physical schema. Refine per stage. Use stable IDs (UUIDs proposed), explicit
+foreign keys and transactions for multi-record changes. IndexedDB does not enforce foreign keys automatically;
+repositories must enforce integrity.
+
+| Entity             | Key attributes / relationships                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| SchoolSession      | id, name, archivedAt; owns school years                                                    |
+| SchoolYear         | id, sessionId, label, start/end dates, archivedAt                                          |
+| Class              | id, yearId, name, archivedAt                                                               |
+| Student            | id, firstName, lastName, archivedAt; stable across years                                   |
+| Enrollment         | id, studentId, classId, registerNumber, active/archive state                               |
+| Subject            | id, classId, name, archivedAt                                                              |
+| TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                     |
+| Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                       |
+| Attendance         | id, enrollmentId, lessonId or daily scope, status                                          |
+| Grade              | id, enrollmentId, subjectId, optional lessonId, date, value, modifier, reason, description |
+| BehaviorEntry      | id, enrollmentId, date, kind (remark/praise), text                                         |
+| Homework           | id, classId, subjectId, description, dueDate                                               |
+| HomeworkCompletion | homeworkId, enrollmentId, done                                                             |
+| Assessment         | id, classId, subjectId, kind, date, studyTopics                                            |
+| CalendarEvent      | id, sessionId, optional classId, date, name, description                                   |
+| ParentContact      | id, permitted email address                                                                |
+| StudentContact     | studentId, contactId                                                                       |
+| MessagePreparation | id, date, recipients, subject, body; never a delivery receipt                              |
+| FinalSubjectGrade  | enrollmentId, subjectId, value                                                             |
+| FinalConduct       | enrollmentId, conduct grade                                                                |
+| PointEntry         | id, enrollmentId, date, signed amount, optional reason                                     |
+| PromotionDecision  | enrollmentId, decision, optional destination enrollment                                    |
+| Settings           | PIN configuration, active session/year, backup metadata, school hours as appropriate       |
+
+## Integrity and lifecycle
+
+Enrollments preserve class/year context; historical entries reference enrollment rather than current student class.
+Subjects and lessons must belong to the relevant class. Prevent duplicate attendance for the same scope/student and
+duplicate homework completion or final grade for the same key. Archive entities without cascading deletion. Reset
+operations must have explicit transactional scope and preserve unrelated classes and archived history. New play sessions
+isolate active school data. Full reset removes all local app data and settings.
+
+Proposed date representation: local calendar dates as YYYY-MM-DD, wall-clock lesson times as HH:mm, timestamps as ISO
+instants. Avoid UTC conversion of calendar-only dates. Index common class/date, enrollment/date and subject queries.
+Assessment calendar entries should be derived rather than duplicated.
+
+Backup envelope: format identifier, format version, export timestamp and complete data/settings payload. Validate shape,
+references and supported version before import. Test migration from every supported schema. Decide exact attendance
+representation, reset dependency rules, PIN storage/recovery and historical name handling before implementing affected
+features.
