@@ -8,15 +8,21 @@ stays in the browser's IndexedDB; manual backups are essential.
 
 ## Project status
 
-Documentation only. Implementation starts with Stage 0 in [the implementation plan](docs/implementation-plan.md).
+Stage 0 (project bootstrap) is implemented and awaiting acceptance on physical devices; see
+[the implementation plan](docs/implementation-plan.md). The app currently contains only a temporary diagnostic screen
+with a storage probe and an unsaved-edit test field. No school functionality exists yet.
 
-## Planned development workflow
+Deployed at <https://kubasejdak-org.github.io/librus/>.
 
-Use Node.js LTS, pnpm and the repository devcontainer. Stage 0 must establish the lockfile and scripts `pnpm dev`,
-`pnpm build`, `pnpm lint`, `pnpm test`, `pnpm test:e2e`. These commands are planned, not yet implemented.
+## Development workflow
+
+Use Node.js LTS, pnpm and the repository devcontainer. Scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm test`,
+`pnpm test:e2e` (run `pnpm exec playwright install chromium` once). Details: [Testing](docs/testing.md).
 
 Use short-lived feature/fix branches and pull requests into `main`. CI validates PRs; GitHub Actions deploys main to
-GitHub Pages. No develop or release branches. Git tags mark milestones; the build identifier comes from `git describe`.
+GitHub Pages. No develop or release branches. Git tags mark milestones; the build identifier comes from `git describe`
+(shown in the app; use `git tag` on `main` to mark milestones, then re-run the CI workflow on `main` to redeploy with
+the tag).
 
 ## Documentation
 
