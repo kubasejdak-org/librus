@@ -47,4 +47,8 @@ appear on the start screen. Record device, OS, browser, both build identifiers a
 6. Check that deep links with `#/diagnostyka` work after reload, offline.
 7. Check touch targets, readability, portrait and landscape.
 
-Not yet performed: all of the above on physical devices.
+### Stage 0 acceptance record
+
+Accepted by the owner on 2026-11-29 on a physical device: the owner reported that installation, offline launch, update
+to a later build and the checks above worked without problems. Device, browser and build identifiers were not recorded
+(first build tagged `v0.1.0`), and the iOS phone result and the unsaved-edit scenarios were not reported separately.
