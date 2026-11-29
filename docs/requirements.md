@@ -57,6 +57,8 @@ there is no simulated clock.
 
 - [ ] **6.1**: The user can prepare messages for one student, selected students or an entire class.
     - Supported content: grades, homework, tests, subject-specific supply lists, trips and general information.
+    - The text is prefilled from existing data where possible and is always editable before the message is opened.
+    - A message to several students never contains individual student data, such as grades.
 - [ ] **6.2**: Messages are handed to the configured external email client via `mailto`, with prefilled recipients,
       subject and body.
     - The user sends the message manually.
@@ -64,8 +66,10 @@ there is no simulated clock.
 - [ ] **6.3**: Parent-controlled permitted addresses and student-to-recipient mappings are provided as planned
       safeguards.
     - `mailto` cannot enforce them after the email client opens.
-- [ ] **6.4**: Message preview and group-recipient privacy handling.
-    - Proposed, not yet agreed; group email handling is open.
+- [ ] **6.4**: The user sees a preview of recipients, subject and body before the email client is opened.
+    - A single recipient is placed in To; several recipients are placed in Bcc so that parents do not see each other.
+    - Students without an assigned address are listed in a warning and skipped.
+    - Contacts are managed in the settings behind the parent PIN.
 
 ### 7. End of school year
 

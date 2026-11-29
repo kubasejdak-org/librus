@@ -1,6 +1,7 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
-import { checkPin, clearPin, setPin, type PinKind } from "@/features/auth/authService";
+import { clearPin, setPin, type PinKind } from "@/features/auth/authService";
 import type { SchoolYear } from "@/features/school/types";
 import { validateRequiredName, validateYearDates } from "@/features/school/validation";
 import {
@@ -17,9 +18,11 @@ import {
   updateSettings,
   updateYear,
 } from "@/infrastructure/database/schoolRepository";
+import { organizationStrings } from "@/shared/organizationStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { PinForm } from "./PinForm";
+import { ParentGate } from "./ParentGate";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
 import { StatusPanel } from "./StatusPanel";
 
@@ -123,8 +126,8 @@ function SchoolSection() {
 }
 
 // Setting a PIN must not lock out the person who just set it.
-function PinSection({ onParentPinSet }: { onParentPinSet: () => void }) {
-  const { db, settings, reloadSettings, unlock } = useApp();
+function PinSection() {
+  const { db, settings, reloadSettings, unlock, unlockParent } = useApp();
   const [kind, setKind] = useState<PinKind>("user");
 
   const state = (pinKind: PinKind) => {
@@ -155,7 +158,7 @@ function PinSection({ onParentPinSet }: { onParentPinSet: () => void }) {
         onSubmit={async (pin) => {
           await setPin(db, kind, pin);
           if (kind === "user") unlock();
-          else onParentPinSet();
+          else unlockParent();
           await reloadSettings();
           return null;
         }}
@@ -290,42 +293,29 @@ function DevFixtures() {
 }
 
 export function SettingsPage() {
-  const { settings } = useApp();
-  const [passed, setPassed] = useState(false);
-
-  if (settings.parentPin && !passed) {
-    return (
-      <main className="max-w-md">
-        <p className="mb-4 text-lg">{strings.parentGateBody}</p>
-        <PinForm
-          title={strings.parentGateTitle}
-          label={strings.parentPinLabel}
-          submitLabel={strings.confirm}
-          onSubmit={async (pin) => {
-            if (await checkPin(settings, "parent", pin)) {
-              setPassed(true);
-              return null;
-            }
-            return strings.wrongPin;
-          }}
-        />
-      </main>
-    );
-  }
-
   return (
-    <main className="space-y-8">
-      <h2 className="text-2xl font-bold">{strings.settingsTitle}</h2>
-      <SchoolSection />
-      <PinSection onParentPinSet={() => setPassed(true)} />
-      <BackupSection />
-      <section className="space-y-3" aria-labelledby="info-title">
-        <h3 id="info-title" className="text-xl font-bold">
-          {strings.appInfoSection}
-        </h3>
-        <StatusPanel />
-        <DevFixtures />
-      </section>
-    </main>
+    <ParentGate>
+      <main className="space-y-8">
+        <h2 className="text-2xl font-bold">{strings.settingsTitle}</h2>
+        <SchoolSection />
+        <PinSection />
+        <section className="space-y-3" aria-labelledby="contacts-title">
+          <h3 id="contacts-title" className="text-xl font-bold">
+            {organizationStrings.contactsTitle}
+          </h3>
+          <Button asChild variant="outline">
+            <Link to="/ustawienia/kontakty">{organizationStrings.contactsLink}</Link>
+          </Button>
+        </section>
+        <BackupSection />
+        <section className="space-y-3" aria-labelledby="info-title">
+          <h3 id="info-title" className="text-xl font-bold">
+            {strings.appInfoSection}
+          </h3>
+          <StatusPanel />
+          <DevFixtures />
+        </section>
+      </main>
+    </ParentGate>
   );
 }

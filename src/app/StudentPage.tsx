@@ -11,6 +11,7 @@ import {
   listEnrollmentGrades,
 } from "@/infrastructure/database/diaryRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
+import { organizationStrings as o } from "@/shared/organizationStrings";
 import { strings } from "@/shared/strings";
 import { BehaviorForm } from "./BehaviorForm";
 import { GradeForm } from "./GradeForm";
@@ -55,6 +56,10 @@ export function StudentPage() {
       <p className="text-lg">
         {strings.className_} {schoolClass.name}, {t.registerNumber}: {entry.enrollment.registerNumber}
       </p>
+
+      <Button asChild variant="outline">
+        <Link to={`/klasy/${classId}/wiadomosc?uczen=${enrollmentId}&typ=grades`}>{o.messageLink}</Link>
+      </Button>
 
       <section className="space-y-2" aria-labelledby="student-attendance">
         <h3 id="student-attendance" className="text-xl font-bold">

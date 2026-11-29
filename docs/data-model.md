@@ -4,31 +4,31 @@ Proposed logical model, not a frozen physical schema. Refine per stage. Use stab
 foreign keys and transactions for multi-record changes. IndexedDB does not enforce foreign keys automatically;
 repositories must enforce integrity.
 
-| Entity             | Key attributes / relationships                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| SchoolSession      | id, name, archivedAt; owns school years                                                    |
-| SchoolYear         | id, sessionId, label, start/end dates, archivedAt                                          |
-| Class              | id, yearId, name, archivedAt                                                               |
-| Student            | id, firstName, lastName, archivedAt; stable across years                                   |
-| Enrollment         | id, studentId, classId, registerNumber, active/archive state                               |
-| Subject            | id, classId, name, archivedAt                                                              |
-| TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                     |
-| Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                       |
-| Attendance         | id, enrollmentId, lessonId, status; unique per student and lesson; no record = not marked  |
-| Grade              | id, enrollmentId, subjectId, optional lessonId, date, value, modifier, reason, description |
-| BehaviorEntry      | id, enrollmentId, date, kind (remark/praise), text                                         |
-| Homework           | id, classId, subjectId, description, dueDate                                               |
-| HomeworkCompletion | homeworkId, enrollmentId, done                                                             |
-| Assessment         | id, classId, subjectId, kind, date, studyTopics                                            |
-| CalendarEvent      | id, sessionId, optional classId, date, name, description                                   |
-| ParentContact      | id, permitted email address                                                                |
-| StudentContact     | studentId, contactId                                                                       |
-| MessagePreparation | id, date, recipients, subject, body; never a delivery receipt                              |
-| FinalSubjectGrade  | enrollmentId, subjectId, value                                                             |
-| FinalConduct       | enrollmentId, conduct grade                                                                |
-| PointEntry         | id, enrollmentId, date, signed amount, optional reason                                     |
-| PromotionDecision  | enrollmentId, decision, optional destination enrollment                                    |
-| Settings           | PIN configuration, active session/year, backup metadata, school hours as appropriate       |
+| Entity             | Key attributes / relationships                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| SchoolSession      | id, name, archivedAt; owns school years                                                     |
+| SchoolYear         | id, sessionId, label, start/end dates, archivedAt                                           |
+| Class              | id, yearId, name, archivedAt                                                                |
+| Student            | id, firstName, lastName, archivedAt; stable across years                                    |
+| Enrollment         | id, studentId, classId, registerNumber, active/archive state                                |
+| Subject            | id, classId, name, archivedAt                                                               |
+| TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                      |
+| Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                        |
+| Attendance         | id, enrollmentId, lessonId, status; unique per student and lesson; no record = not marked   |
+| Grade              | id, enrollmentId, subjectId, optional lessonId, date, value, modifier, reason, description  |
+| BehaviorEntry      | id, enrollmentId, date, kind (remark/praise), text                                          |
+| Homework           | id, classId, subjectId, description, dueDate                                                |
+| HomeworkCompletion | homeworkId, enrollmentId, done                                                              |
+| Assessment         | id, classId, subjectId, kind, date, studyTopics                                             |
+| CalendarEvent      | id, sessionId, optional classId, date, name, description                                    |
+| ParentContact      | id, permitted email address                                                                 |
+| StudentContact     | studentId, contactId                                                                        |
+| MessagePreparation | id, preparedAt, kind, classId, studentIds, to, bcc, subject, body; never a delivery receipt |
+| FinalSubjectGrade  | enrollmentId, subjectId, value                                                              |
+| FinalConduct       | enrollmentId, conduct grade                                                                 |
+| PointEntry         | id, enrollmentId, date, signed amount, optional reason                                      |
+| PromotionDecision  | enrollmentId, decision, optional destination enrollment                                     |
+| Settings           | PIN configuration, active session/year, backup metadata, school hours as appropriate        |
 
 ## Integrity and lifecycle
 

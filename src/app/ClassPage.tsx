@@ -14,6 +14,7 @@ import {
   updateStudent,
 } from "@/infrastructure/database/schoolRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
+import { organizationStrings as o } from "@/shared/organizationStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
@@ -263,6 +264,15 @@ export function ClassPage() {
         </Button>
         <Button asChild variant="outline">
           <Link to={`/klasy/${classId}/plan`}>{t.timetableLink}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/prace-domowe`}>{o.homeworkLink}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/sprawdziany`}>{o.assessmentsLink}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/wiadomosc`}>{o.messageLink}</Link>
         </Button>
       </nav>
       <section className="space-y-3" aria-labelledby="roster-title">

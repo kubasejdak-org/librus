@@ -1,6 +1,15 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLesson, addGrade, addBehavior, setAttendance, addSlot } from "@/infrastructure/database/diaryRepository";
+import {
+  addAssessment,
+  addContact,
+  addEvent,
+  addHomework,
+  recordMessagePreparation,
+  setHomeworkDone,
+  setStudentContact,
+} from "@/infrastructure/database/organizationRepository";
 import { hashPin } from "@/features/auth/pin";
 import { createDb, type Db } from "@/infrastructure/database/db";
 import {
@@ -57,6 +66,33 @@ async function seed(target: Db) {
     notifyParents: false,
   });
   await addBehavior(target, enrollment.id, { date: "2026-11-30", kind: "praise", text: "Brawo" });
+  const homework = await addHomework(target, schoolClass.id, {
+    subjectId: subject.id,
+    description: "Zadanie",
+    dueDate: "2026-12-01",
+    notifyParents: false,
+  });
+  await setHomeworkDone(target, homework.id, enrollment.id, true);
+  await addAssessment(target, schoolClass.id, {
+    subjectId: subject.id,
+    kind: "quiz",
+    date: "2026-12-02",
+    studyTopics: "",
+    notifyParents: false,
+  });
+  await addEvent(target, settings.activeSessionId, { date: "2026-12-06", name: "Mikołajki", description: "" });
+  const contact = await addContact(target, "rodzic@przyklad.pl");
+  await setStudentContact(target, enrollment.studentId, contact.id, true);
+  await recordMessagePreparation(target, {
+    preparedAt: "2026-11-30T10:00:00.000Z",
+    kind: "general",
+    classId: schoolClass.id,
+    studentIds: [enrollment.studentId],
+    to: ["rodzic@przyklad.pl"],
+    bcc: [],
+    subject: "Temat",
+    body: "Treść",
+  });
 }
 
 describe("backup", () => {
@@ -91,8 +127,25 @@ describe("backup", () => {
     expect(parsed.formatVersion).toBe(BACKUP_FORMAT_VERSION);
     expect(parsed.data.lessons).toEqual([]);
 
+    const previous = JSON.parse(JSON.stringify(current));
+    previous.formatVersion = 2;
+    for (const key of [
+      "homework",
+      "homeworkCompletions",
+      "assessments",
+      "calendarEvents",
+      "parentContacts",
+      "studentContacts",
+      "messagePreparations",
+    ]) {
+      delete previous.data[key];
+    }
+    expect(parseBackup(previous).data.parentContacts).toEqual([]);
+
     const other = createDb(`librus-${Math.random()}`);
     await restoreBackup(other, parseBackup(current));
+    expect(await other.homeworkCompletions.count()).toBe(1);
+    expect(await other.studentContacts.count()).toBe(1);
     expect(await other.attendance.count()).toBe(1);
     expect(await other.behaviorEntries.count()).toBe(1);
     await other.delete();
@@ -127,6 +180,10 @@ describe("backup", () => {
     expect(() => parseBackup(broken((c) => (c.data.settings.activeYearId = "missing")))).toThrow(BackupError);
     expect(() => parseBackup(broken((c) => (c.data.attendance[0].lessonId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => (c.data.grades[0].value = 9)))).toThrow(BackupError);
+    expect(() => parseBackup(broken((c) => (c.data.studentContacts[0].contactId = "missing")))).toThrow(/powiązania/);
+    expect(() => parseBackup(broken((c) => (c.data.homeworkCompletions[0].homeworkId = "missing")))).toThrow(
+      /powiązania/,
+    );
   });
 
   it("rolls back a failing restore and keeps current data", async () => {

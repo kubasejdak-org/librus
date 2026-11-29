@@ -29,6 +29,7 @@ async function load(): Promise<State> {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [unlocked, setUnlocked] = useState(false);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -71,7 +72,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  const value = { db: state.db, settings: state.settings, reloadSettings, unlock: () => setUnlocked(true) };
+  const value = {
+    db: state.db,
+    settings: state.settings,
+    reloadSettings,
+    unlock: () => setUnlocked(true),
+    parentUnlocked,
+    unlockParent: () => setParentUnlocked(true),
+    lockParent: () => setParentUnlocked(false),
+  };
   return (
     <AppContext.Provider value={value}>
       {state.settings.userPin && !unlocked ? <UnlockPage /> : children}

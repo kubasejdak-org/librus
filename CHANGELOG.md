@@ -4,6 +4,18 @@
 
 ### Added
 
+- Users can add, edit and delete homework with a subject, description and deadline, and mark for each student whether it
+  is done.
+- Users can announce tests and quizzes with a date and study topics.
+- A monthly calendar with month and year navigation shows announced tests and quizzes and custom events, which users can
+  add, edit and delete.
+- Parents' email addresses can be added in the settings and assigned to students.
+- Users can prepare a message about grades, homework, tests, supplies, a trip or general information for one student,
+  selected students or a whole class, check a preview and open it in the email client.
+    - Messages to several students put the recipients in Bcc, and students without an address are listed and skipped.
+    - The app only records that a message was prepared, not that it was sent.
+- Backups include homework, assessments, events, parents' addresses and prepared messages, and backups made by earlier
+  versions can still be restored.
 - Users can build a timetable for each class with different lessons on each weekday.
 - Users can start a lesson from the timetable or outside it, change its times and subject, and record its topic.
 - Users can mark each student as present, absent, late or excused for every lesson, correct or clear the mark, and mark

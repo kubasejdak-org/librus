@@ -31,6 +31,26 @@ automation cannot establish actual installed-PWA behavior on the target tablet.
 identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
 and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
 
+## Stage 3 manual acceptance on devices
+
+Use the installed app; record device, browser, mail client, build identifiers and observations.
+
+1. Add a homework with a deadline, mark students as done and not done; edit and delete it.
+2. Announce a test and a quiz; check that both appear in the calendar on their dates, together with a custom event
+   (create, edit, delete), and that month and year navigation work.
+3. In Settings (parent PIN if set) add parent addresses and assign them to students, including one address shared by two
+   students.
+4. Prepare a message for one student, then for selected students and for the whole class: check To versus Bcc, the
+   warning for students without an address, that group messages contain no individual grades, and that you can edit the
+   text.
+5. Open the mail client from the preview on the device: check that recipients, subject, Polish characters and line
+   breaks arrive correctly in your mail app, and that a long message is warned about. Confirm the app never claims the
+   message was sent and lists it only as prepared.
+6. Go offline and confirm everything except opening the mail client still works; export and import a backup and check
+   that the Stage 3 data is restored.
+
+Not yet performed: all of the above on physical devices.
+
 ## Stage 2 manual acceptance on devices
 
 Use the installed app and record device, browser, build identifiers and observations.
