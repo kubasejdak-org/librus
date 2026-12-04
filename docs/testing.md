@@ -31,6 +31,22 @@ automation cannot establish actual installed-PWA behavior on the target tablet.
 identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
 and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
 
+## Stage 4 manual acceptance on devices
+
+Use the installed app; record device, browser, PDF viewer, build identifiers and observations.
+
+1. In "Koniec roku" for a class, enter final grades, conduct and points (positive and negative) for some students and
+   record promotion or repeat decisions; check the points total.
+2. Download a certificate and a trip card, also while offline. Open them on the device: check Polish characters, that
+   first and last name are blank on the certificate, and print one on paper to check the layout.
+3. Start the next school year: the wizard asks for a decision for every student and a new class name for promoted
+   students; leave one student out, let one repeat, promote the rest, and copy subjects and the timetable.
+4. After the transition check the new classes, rosters and subjects, that the old year's records still exist (via a
+   backup export), and that the settings show the new year.
+5. Export a backup before and after the transition and import it elsewhere; the Stage 4 data must be restored.
+
+Not yet performed: all of the above on physical devices.
+
 ## Stage 3 manual acceptance on devices
 
 Use the installed app; record device, browser, mail client, build identifiers and observations.

@@ -15,6 +15,7 @@ import {
 } from "@/infrastructure/database/schoolRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
 import { organizationStrings as o } from "@/shared/organizationStrings";
+import { yearStrings as y } from "@/shared/yearStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
@@ -273,6 +274,9 @@ export function ClassPage() {
         </Button>
         <Button asChild variant="outline">
           <Link to={`/klasy/${classId}/wiadomosc`}>{o.messageLink}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={`/klasy/${classId}/koniec-roku`}>{y.yearLink}</Link>
         </Button>
       </nav>
       <section className="space-y-3" aria-labelledby="roster-title">
