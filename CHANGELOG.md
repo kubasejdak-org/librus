@@ -4,6 +4,15 @@
 
 ### Added
 
+- Users can enter final subject grades from 1 to 6 and a conduct grade for each student, add or remove end-of-year
+  points with a reason, see the points total, and record whether a student is promoted or repeats the class.
+- Users can download a printable certificate with the student's final grades, conduct and points, with first and last
+  name left blank, and a blank trip card, as PDF files that also work offline.
+- Users can start the next school year: the current year is archived, and each student is promoted to a class named by
+  the user, repeats the class, or is left out, with optional copying of subjects and the timetable.
+    - Records from the previous year are kept.
+- Backups include final grades, conduct, points and promotion decisions, and backups made by earlier versions can still
+  be restored.
 - Users can add, edit and delete homework with a subject, description and deadline, and mark for each student whether it
   is done.
 - Users can announce tests and quizzes with a date and study topics.

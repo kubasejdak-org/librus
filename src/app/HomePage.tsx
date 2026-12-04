@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { SchoolClass } from "@/features/school/types";
 import { validateRequiredName } from "@/features/school/validation";
 import { createClass, DomainError, listClasses } from "@/infrastructure/database/schoolRepository";
+import { yearStrings } from "@/shared/yearStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
@@ -69,6 +70,11 @@ export function HomePage() {
         {error && <p role="alert">{error}</p>}
         <Button type="submit">{strings.addClass}</Button>
       </form>
+      {classes.length > 0 && (
+        <Button asChild variant="outline">
+          <Link to="/nowy-rok">{yearStrings.nextYearLink}</Link>
+        </Button>
+      )}
     </main>
   );
 }

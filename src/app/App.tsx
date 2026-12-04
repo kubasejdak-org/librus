@@ -10,6 +10,8 @@ import { ClassPage } from "./ClassPage";
 import { ContactsPage } from "./ContactsPage";
 import { HomeworkPage } from "./HomeworkPage";
 import { MessagePage } from "./MessagePage";
+import { NextYearPage } from "./NextYearPage";
+import { YearPage } from "./YearPage";
 import { DayPage } from "./DayPage";
 import { GradebookPage } from "./GradebookPage";
 import { LessonPage } from "./LessonPage";
@@ -67,6 +69,8 @@ const router = createHashRouter([
       { path: "/klasy/:classId/prace-domowe", element: <HomeworkPage /> },
       { path: "/klasy/:classId/sprawdziany", element: <AssessmentsPage /> },
       { path: "/klasy/:classId/wiadomosc", element: <MessagePage /> },
+      { path: "/klasy/:classId/koniec-roku", element: <YearPage /> },
+      { path: "/nowy-rok", element: <NextYearPage /> },
       { path: "*", element: <p>{strings.notFound}</p> },
     ],
   },

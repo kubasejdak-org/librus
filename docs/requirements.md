@@ -75,18 +75,26 @@ there is no simulated clock.
 
 - [ ] **7.1**: The user can enter final subject grades and conduct grades: wzorowe, bardzo dobre, dobre, poprawne,
       nieodpowiednie, naganne.
+    - Final subject grades are whole numbers from 1 to 6, without + or −.
 - [ ] **7.2**: The user can manually add and subtract end-of-year points for work, mistakes or handwriting, and the
       application shows the total.
     - Decisions and most counting are left to the child.
+    - Points are dated whole-number entries (positive or negative) with an optional reason; the total is their sum and
+      has no automatic effect on grades.
 - [ ] **7.3**: The application applies no automatic promotion rules; the child decides on promotion or repeating a
       class.
+    - A decision is only recorded; students move to the next year when the user starts it.
 - [ ] **7.4**: Historical records, stable student identity and archived school years are preserved.
     - Subjects and timetables can be copied to a new school year when appropriate.
     - A school year can start and end at any real date.
+    - Starting the next year archives the current one and asks, for each student, whether they are promoted (to a class
+      name typed by the user), repeat the class, or are left out.
 - [ ] **7.5**: The application generates printable school certificates with grades, conduct and points, leaving first
       and last name blank for handwriting.
+    - Layout: A4 portrait with school name, title, blank name lines, school year, class, a table of final grades,
+      conduct, points, and blank date and signature lines.
 - [ ] **7.6**: The application generates blank printable trip cards for handwritten completion.
-    - Open: exact print layouts are not yet defined.
+    - Fields: date, destination, class, departure and return times, supervisors, participants, notes and signature.
 
 ### 8. Archive and reset
 

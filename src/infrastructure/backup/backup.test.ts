@@ -10,6 +10,7 @@ import {
   setHomeworkDone,
   setStudentContact,
 } from "@/infrastructure/database/organizationRepository";
+import { addPoints, setFinalConduct, setFinalGrade, setPromotion } from "@/infrastructure/database/yearRepository";
 import { hashPin } from "@/features/auth/pin";
 import { createDb, type Db } from "@/infrastructure/database/db";
 import {
@@ -83,6 +84,10 @@ async function seed(target: Db) {
   await addEvent(target, settings.activeSessionId, { date: "2026-12-06", name: "Mikołajki", description: "" });
   const contact = await addContact(target, "rodzic@przyklad.pl");
   await setStudentContact(target, enrollment.studentId, contact.id, true);
+  await setFinalGrade(target, enrollment.id, subject.id, 5);
+  await setFinalConduct(target, enrollment.id, "dobre");
+  await addPoints(target, enrollment.id, { date: "2026-06-01", amount: "3", reason: "praca" });
+  await setPromotion(target, enrollment.id, "promote");
   await recordMessagePreparation(target, {
     preparedAt: "2026-11-30T10:00:00.000Z",
     kind: "general",
@@ -142,8 +147,15 @@ describe("backup", () => {
     }
     expect(parseBackup(previous).data.parentContacts).toEqual([]);
 
+    const older = JSON.parse(JSON.stringify(current));
+    older.formatVersion = 3;
+    for (const key of ["finalGrades", "finalConducts", "pointEntries", "promotionDecisions"]) delete older.data[key];
+    expect(parseBackup(older).data.pointEntries).toEqual([]);
+
     const other = createDb(`librus-${Math.random()}`);
     await restoreBackup(other, parseBackup(current));
+    expect(await other.finalGrades.count()).toBe(1);
+    expect(await other.pointEntries.count()).toBe(1);
     expect(await other.homeworkCompletions.count()).toBe(1);
     expect(await other.studentContacts.count()).toBe(1);
     expect(await other.attendance.count()).toBe(1);
@@ -181,6 +193,8 @@ describe("backup", () => {
     expect(() => parseBackup(broken((c) => (c.data.attendance[0].lessonId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => (c.data.grades[0].value = 9)))).toThrow(BackupError);
     expect(() => parseBackup(broken((c) => (c.data.studentContacts[0].contactId = "missing")))).toThrow(/powiązania/);
+    expect(() => parseBackup(broken((c) => (c.data.finalConducts[0].conduct = "super")))).toThrow(BackupError);
+    expect(() => parseBackup(broken((c) => (c.data.finalGrades[0].subjectId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => (c.data.homeworkCompletions[0].homeworkId = "missing")))).toThrow(
       /powiązania/,
     );

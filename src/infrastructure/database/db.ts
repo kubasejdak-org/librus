@@ -7,6 +7,7 @@ import type {
   ParentContact,
   StudentContact,
 } from "@/features/organization/types";
+import type { FinalConduct, FinalSubjectGrade, PointEntry, PromotionDecision } from "@/features/year/types";
 import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
 import Dexie, { type EntityTable } from "dexie";
 import type {
@@ -44,6 +45,10 @@ export function createDb(name: string = DB_NAME) {
     parentContacts: EntityTable<ParentContact, "id">;
     studentContacts: EntityTable<StudentContact, "id">;
     messagePreparations: EntityTable<MessagePreparation, "id">;
+    finalGrades: EntityTable<FinalSubjectGrade, "id">;
+    finalConducts: EntityTable<FinalConduct, "id">;
+    pointEntries: EntityTable<PointEntry, "id">;
+    promotionDecisions: EntityTable<PromotionDecision, "id">;
   };
   db.version(1).stores({
     settings: "id",
@@ -71,6 +76,13 @@ export function createDb(name: string = DB_NAME) {
     parentContacts: "id, &email",
     studentContacts: "id, studentId, contactId, &[studentId+contactId]",
     messagePreparations: "id, preparedAt",
+  });
+  // v4 (Stage 4) only adds tables.
+  db.version(4).stores({
+    finalGrades: "id, enrollmentId, &[enrollmentId+subjectId]",
+    finalConducts: "id, &enrollmentId",
+    pointEntries: "id, enrollmentId",
+    promotionDecisions: "id, &enrollmentId",
   });
   return db;
 }

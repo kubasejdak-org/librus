@@ -18,11 +18,13 @@ import type {
   ParentContact,
   StudentContact,
 } from "@/features/organization/types";
+import { isConductGrade, validateFinalGrade } from "@/features/year/rules";
+import type { FinalConduct, FinalSubjectGrade, PointEntry, PromotionDecision } from "@/features/year/types";
 import type { Db } from "@/infrastructure/database/db";
 
 export const BACKUP_FORMAT = "librus-backup";
 // Independent of the Dexie schema version. Add a migration step in `migrateToCurrent` when it changes.
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 4;
 
 export interface BackupData {
   settings: Settings;
@@ -44,6 +46,10 @@ export interface BackupData {
   parentContacts: ParentContact[];
   studentContacts: StudentContact[];
   messagePreparations: MessagePreparation[];
+  finalGrades: FinalSubjectGrade[];
+  finalConducts: FinalConduct[];
+  pointEntries: PointEntry[];
+  promotionDecisions: PromotionDecision[];
 }
 
 export interface BackupEnvelope {
@@ -82,6 +88,10 @@ function allTables(db: Db) {
     db.parentContacts,
     db.studentContacts,
     db.messagePreparations,
+    db.finalGrades,
+    db.finalConducts,
+    db.pointEntries,
+    db.promotionDecisions,
   ];
 }
 
@@ -115,6 +125,10 @@ export async function createBackup(db: Db, buildId: string, now: Date = new Date
         parentContacts: await db.parentContacts.toArray(),
         studentContacts: await db.studentContacts.toArray(),
         messagePreparations: await db.messagePreparations.toArray(),
+        finalGrades: await db.finalGrades.toArray(),
+        finalConducts: await db.finalConducts.toArray(),
+        pointEntries: await db.pointEntries.toArray(),
+        promotionDecisions: await db.promotionDecisions.toArray(),
       },
     };
   });
@@ -171,6 +185,10 @@ function migrateToCurrent(envelope: Raw): Raw {
       data[table] ??= [];
     }
     version = 3;
+  }
+  if (version === 3 && isRecord(data)) {
+    for (const table of ["finalGrades", "finalConducts", "pointEntries", "promotionDecisions"]) data[table] ??= [];
+    version = 4;
   }
   return { ...envelope, formatVersion: version, data };
 }
@@ -322,6 +340,36 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       typeof i.subject === "string" &&
       typeof i.body === "string",
   );
+  const finalGrades = records(
+    data.finalGrades,
+    "finalGrades",
+    (i) =>
+      isString(i.id) &&
+      isString(i.enrollmentId) &&
+      isString(i.subjectId) &&
+      typeof i.value === "number" &&
+      validateFinalGrade(i.value).ok,
+  );
+  const finalConducts = records(
+    data.finalConducts,
+    "finalConducts",
+    (i) => isString(i.id) && isString(i.enrollmentId) && isConductGrade(i.conduct),
+  );
+  const pointEntries = records(
+    data.pointEntries,
+    "pointEntries",
+    (i) =>
+      isString(i.id) &&
+      isString(i.enrollmentId) &&
+      isString(i.date) &&
+      Number.isInteger(i.amount) &&
+      typeof i.reason === "string",
+  );
+  const promotionDecisions = records(
+    data.promotionDecisions,
+    "promotionDecisions",
+    (i) => isString(i.id) && isString(i.enrollmentId) && (i.decision === "promote" || i.decision === "repeat"),
+  );
   const behaviorEntries = records(
     data.behaviorEntries,
     "behaviorEntries",
@@ -352,6 +400,10 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     [parentContacts, "parentContacts"],
     [studentContacts, "studentContacts"],
     [messagePreparations, "messagePreparations"],
+    [finalGrades, "finalGrades"],
+    [finalConducts, "finalConducts"],
+    [pointEntries, "pointEntries"],
+    [promotionDecisions, "promotionDecisions"],
   ] as const) {
     ensureUniqueIds(items as unknown as { id: string }[], name);
   }
@@ -391,6 +443,12 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     ) &&
     assessments.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
     calendarEvents.every((item) => sessionIds.has(item.sessionId as string)) &&
+    finalGrades.every(
+      (item) => enrollmentIds.has(item.enrollmentId as string) && subjectIds.has(item.subjectId as string),
+    ) &&
+    finalConducts.every((item) => enrollmentIds.has(item.enrollmentId as string)) &&
+    pointEntries.every((item) => enrollmentIds.has(item.enrollmentId as string)) &&
+    promotionDecisions.every((item) => enrollmentIds.has(item.enrollmentId as string)) &&
     studentContacts.every(
       (item) => studentIds.has(item.studentId as string) && contactIds.has(item.contactId as string),
     );
@@ -421,6 +479,10 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       parentContacts: parentContacts as unknown as ParentContact[],
       studentContacts: studentContacts as unknown as StudentContact[],
       messagePreparations: messagePreparations as unknown as MessagePreparation[],
+      finalGrades: finalGrades as unknown as FinalSubjectGrade[],
+      finalConducts: finalConducts as unknown as FinalConduct[],
+      pointEntries: pointEntries as unknown as PointEntry[],
+      promotionDecisions: promotionDecisions as unknown as PromotionDecision[],
     },
   };
 }
@@ -460,5 +522,9 @@ export async function restoreBackup(db: Db, envelope: BackupEnvelope): Promise<v
     await db.parentContacts.bulkAdd(data.parentContacts);
     await db.studentContacts.bulkAdd(data.studentContacts);
     await db.messagePreparations.bulkAdd(data.messagePreparations);
+    await db.finalGrades.bulkAdd(data.finalGrades);
+    await db.finalConducts.bulkAdd(data.finalConducts);
+    await db.pointEntries.bulkAdd(data.pointEntries);
+    await db.promotionDecisions.bulkAdd(data.promotionDecisions);
   });
 }
