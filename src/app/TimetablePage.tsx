@@ -1,5 +1,6 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DeleteButton, SelectField, TextField } from "@/components/ui/fields";
 import { WEEKDAYS } from "@/features/diary/rules";
@@ -46,7 +47,7 @@ function SlotForm({
   };
 
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <SelectField id="slot-weekday" label={t.weekday} value={weekday} onChange={setWeekday}>
         {WEEKDAYS.map((day) => (
           <option key={day.value} value={day.value}>
@@ -91,10 +92,8 @@ export function TimetablePage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.timetableTitle} – {schoolClass.name}
       </h2>
       {slots.data.length === 0 && <p>{t.timetableEmpty}</p>}

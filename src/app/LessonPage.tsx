@@ -1,6 +1,8 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { DeleteButton, SelectField, TextField } from "@/components/ui/fields";
 import { formatDatePl } from "@/features/diary/dates";
 import type { AttendanceStatus, Lesson } from "@/features/diary/types";
@@ -86,7 +88,7 @@ function AttendanceRow({
 }) {
   const name = `${entry.student.lastName} ${entry.student.firstName}`;
   return (
-    <li className="space-y-2 rounded-md border-2 border-black p-3" aria-label={name}>
+    <li className="space-y-2 rounded-2xl border-2 border-black p-3" aria-label={name}>
       <p className="text-lg font-bold">
         {entry.enrollment.registerNumber}. {name}:{" "}
         <span data-testid={`status-${entry.enrollment.registerNumber}`}>
@@ -103,6 +105,7 @@ function AttendanceRow({
             aria-label={`${t.attendanceStatus[item]}: ${name}`}
             onClick={() => onChange(item)}
           >
+            <Icon name={item} className="size-6" />
             {t.attendanceStatus[item]}
           </Button>
         ))}
@@ -150,13 +153,8 @@ export function LessonPage() {
 
   return (
     <main className="space-y-6">
-      <Link
-        className="inline-flex min-h-12 items-center text-lg underline"
-        to={`/klasy/${classId}/dzien/${lesson.date}`}
-      >
-        {t.backToDay}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}/dzien/${lesson.date}`}>{t.backToDay}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.lessonTitle}: {subject?.name}
       </h2>
       <p className="text-lg">{formatDatePl(lesson.date)}</p>

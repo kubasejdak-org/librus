@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -47,10 +48,8 @@ export function StudentPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {entry.student.lastName} {entry.student.firstName}
       </h2>
       <p className="text-lg">

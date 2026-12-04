@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addClass, addStudent, installOffline, switchBuild } from "./helpers";
+import { addClass, addStudent, installOffline, switchBuild, addSubject } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await switchBuild(page, "A");
@@ -12,9 +12,7 @@ test("organizes homework, a test, the calendar and prepares parent messages", as
   await addStudent(page, "1", "Przykładowa", "Anna");
   await addStudent(page, "2", "Testowy", "Jan");
   await addStudent(page, "3", "Fikcyjna", "Ewa");
-  await page.getByLabel("Nazwa przedmiotu", { exact: true }).fill("Matematyka");
-  await page.getByRole("button", { name: "Dodaj przedmiot" }).click();
-  await expect(page.getByTestId("subject-list")).toContainText("Matematyka");
+  await addSubject(page, "Matematyka");
 
   await page.getByRole("link", { name: "Prace domowe" }).click();
   await page.getByLabel("Przedmiot", { exact: true }).selectOption({ label: "Matematyka" });

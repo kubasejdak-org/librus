@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { addClass, addStudent, installOffline, switchBuild } from "./helpers";
+import { addClass, addStudent, installOffline, switchBuild, addSubject } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await switchBuild(page, "A");
@@ -16,9 +16,7 @@ test("completes a school year: final results, points, PDFs offline and a new yea
   await addStudent(page, "1", "Żółć", "Anna");
   await addStudent(page, "2", "Testowy", "Jan");
   await addStudent(page, "3", "Fikcyjna", "Ola");
-  await page.getByLabel("Nazwa przedmiotu", { exact: true }).fill("Matematyka");
-  await page.getByRole("button", { name: "Dodaj przedmiot" }).click();
-  await expect(page.getByTestId("subject-list")).toContainText("Matematyka");
+  await addSubject(page, "Matematyka");
 
   await page.getByRole("link", { name: "Koniec roku" }).click();
   const anna = page.getByRole("region", { name: "Żółć Anna" });

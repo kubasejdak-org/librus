@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
-const inputClass = "min-h-12 w-full rounded-md border-2 border-black bg-white px-3 text-lg";
+const inputClass = "min-h-14 w-full rounded-xl border-2 border-black bg-white px-3 text-xl";
 
 interface FieldProps {
   id: string;
@@ -18,7 +18,7 @@ export function TextField({
 }: FieldProps & { value: string; onChange: (value: string) => void; type?: string; list?: string }) {
   return (
     <div>
-      <label className="block text-lg font-semibold" htmlFor={id}>
+      <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
       <input
@@ -42,7 +42,7 @@ export function SelectField({
 }: FieldProps & { value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
     <div>
-      <label className="block text-lg font-semibold" htmlFor={id}>
+      <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
       <select id={id} className={inputClass} value={value} onChange={(event) => onChange(event.target.value)}>
@@ -60,7 +60,7 @@ export function TextAreaField({
 }: FieldProps & { value: string; onChange: (value: string) => void }) {
   return (
     <div>
-      <label className="block text-lg font-semibold" htmlFor={id}>
+      <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
       <textarea

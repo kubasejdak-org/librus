@@ -1,6 +1,8 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { SelectField, TextField } from "@/components/ui/fields";
 import { addDays, formatDatePl, isValidDateString, toDateString, weekdayOf } from "@/features/diary/dates";
 import { countAttendance, formatGrade, groupBy } from "@/features/diary/rules";
@@ -56,7 +58,7 @@ function FreeLessonForm({
   };
 
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit} aria-labelledby="free-lesson">
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit} aria-labelledby="free-lesson">
       <h4 id="free-lesson" className="text-lg font-bold">
         {t.freeLessonTitle}
       </h4>
@@ -131,10 +133,8 @@ export function DayPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.dayLink} – {schoolClass.name}
       </h2>
       <div className="space-y-3">
@@ -143,10 +143,12 @@ export function DayPage() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => go(addDays(date, -1))}>
+            <Icon name="prev" className="size-6" />
             {t.previousDay}
           </Button>
           <Button variant="outline" onClick={() => go(addDays(date, 1))}>
             {t.nextDay}
+            <Icon name="next" className="size-6" />
           </Button>
           <Button variant="outline" onClick={() => go(toDateString(new Date()))}>
             {t.goToToday}
@@ -173,7 +175,7 @@ export function DayPage() {
               const marks = attendance.filter((item) => item.lessonId === lesson.id);
               const counts = countAttendance(marks.map((item) => item.status));
               return (
-                <li key={lesson.id} className="space-y-1 rounded-md border-2 border-black p-3 text-lg">
+                <li key={lesson.id} className="space-y-1 rounded-2xl border-2 border-black p-3 text-lg">
                   <p className="font-bold">
                     {lesson.startTime}–{lesson.endTime} {subjectName(lesson.subjectId)}
                   </p>

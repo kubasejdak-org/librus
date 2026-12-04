@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ function HomeworkForm({
 
   const suffix = editing ? `-${editing.id}` : "";
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <SelectField id={`hw-subject${suffix}`} label={t.subject} value={subjectId} onChange={setSubjectId}>
         <option value="">{t.chooseSubject}</option>
         {subjects.map((subject) => (
@@ -163,10 +164,8 @@ export function HomeworkPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.homeworkTitle} – {schoolClass.name}
       </h2>
       {items.length === 0 && <p>{t.noHomework}</p>}
@@ -186,7 +185,7 @@ export function HomeworkPage() {
               />
             </li>
           ) : (
-            <li key={item.id} className="space-y-2 rounded-md border-2 border-black p-3 text-lg">
+            <li key={item.id} className="space-y-2 rounded-2xl border-2 border-black p-3 text-lg">
               <p className="font-bold">
                 {subjectName(item.subjectId)}: {item.description}
               </p>

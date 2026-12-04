@@ -4,12 +4,12 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-lg font-semibold text-black transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black disabled:opacity-50",
+  "inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-black px-5 text-xl font-semibold text-black transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black disabled:opacity-50",
   {
     variants: {
       variant: {
         default: "bg-primary hover:brightness-95",
-        outline: "border-2 border-black bg-white hover:bg-neutral-100",
+        outline: "bg-white hover:bg-neutral-100",
       },
     },
     defaultVariants: { variant: "default" },

@@ -41,7 +41,7 @@ export function BehaviorForm({
 
   const suffix = editing ? `-${editing.id}` : "";
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <SelectField
         id={`behavior-kind${suffix}`}
         label={t.kind}
