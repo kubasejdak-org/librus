@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/nav";
 import { SelectField, TextField } from "@/components/ui/fields";
 import type { RosterEntry, SchoolClass } from "@/features/school/types";
 import { planTransition } from "@/features/year/rules";
@@ -86,7 +87,7 @@ function Wizard({
 
   if (confirming) {
     return (
-      <div className="space-y-3 rounded-md border-2 border-black p-4" role="alertdialog" aria-label={t.confirmTitle}>
+      <div className="space-y-3 rounded-2xl border-2 border-black p-4" role="alertdialog" aria-label={t.confirmTitle}>
         <h3 className="text-xl font-bold">{t.confirmTitle}</h3>
         <p className="text-lg">{t.confirmBody}</p>
         <div className="flex gap-3">
@@ -107,7 +108,7 @@ function Wizard({
       {classes.map((schoolClass, index) => (
         <section
           key={schoolClass.id}
-          className="space-y-3 rounded-md border-2 border-black p-4"
+          className="space-y-3 rounded-2xl border-2 border-black p-4"
           aria-label={schoolClass.name}
         >
           <h3 className="text-xl font-bold">
@@ -182,10 +183,8 @@ export function NextYearPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to="/">
-        {strings.navHome}
-      </Link>
-      <h2 className="text-2xl font-bold">{t.nextYearTitle}</h2>
+      <BackLink to="/">{strings.navHome}</BackLink>
+      <h2 className="text-3xl font-bold">{t.nextYearTitle}</h2>
       <p>{t.nextYearIntro}</p>
       {classes.length === 0 || !year ? (
         <p>{t.noClassesToMove}</p>

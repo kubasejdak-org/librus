@@ -19,6 +19,7 @@ import {
   updateYear,
 } from "@/infrastructure/database/schoolRepository";
 import { organizationStrings } from "@/shared/organizationStrings";
+import { yearStrings } from "@/shared/yearStrings";
 import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { PinForm } from "./PinForm";
@@ -26,7 +27,7 @@ import { ParentGate } from "./ParentGate";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
 import { StatusPanel } from "./StatusPanel";
 
-const inputClass = "min-h-12 w-full rounded-md border-2 border-black px-3 text-lg";
+const inputClass = "min-h-14 w-full rounded-xl border-2 border-black px-3 text-lg";
 
 function SchoolSection() {
   const { db, settings } = useApp();
@@ -257,7 +258,7 @@ function BackupSection() {
       </div>
       {pending && (
         <div
-          className="space-y-3 rounded-md border-2 border-black p-4"
+          className="space-y-3 rounded-2xl border-2 border-black p-4"
           role="alertdialog"
           aria-label={strings.importBackup}
         >
@@ -296,7 +297,7 @@ export function SettingsPage() {
   return (
     <ParentGate>
       <main className="space-y-8">
-        <h2 className="text-2xl font-bold">{strings.settingsTitle}</h2>
+        <h2 className="text-3xl font-bold">{strings.settingsTitle}</h2>
         <SchoolSection />
         <PinSection />
         <section className="space-y-3" aria-labelledby="contacts-title">
@@ -305,6 +306,14 @@ export function SettingsPage() {
           </h3>
           <Button asChild variant="outline">
             <Link to="/ustawienia/kontakty">{organizationStrings.contactsLink}</Link>
+          </Button>
+        </section>
+        <section className="space-y-3" aria-labelledby="year-title">
+          <h3 id="year-title" className="text-xl font-bold">
+            {yearStrings.yearTitle}
+          </h3>
+          <Button asChild variant="outline">
+            <Link to="/nowy-rok">{yearStrings.nextYearLink}</Link>
           </Button>
         </section>
         <BackupSection />

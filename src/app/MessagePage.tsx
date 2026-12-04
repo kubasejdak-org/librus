@@ -1,5 +1,6 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { toDateString } from "@/features/diary/dates";
@@ -102,7 +103,7 @@ export function MessagePage() {
     const none = preview.addresses.length === 0;
     return (
       <main className="space-y-4">
-        <h2 className="text-2xl font-bold">{t.previewTitle}</h2>
+        <h2 className="text-3xl font-bold">{t.previewTitle}</h2>
         <dl className="space-y-2 text-lg">
           {recipients.to.length > 0 && (
             <div>
@@ -165,10 +166,8 @@ export function MessagePage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.messageTitle} – {schoolClass.name}
       </h2>
       <SelectField

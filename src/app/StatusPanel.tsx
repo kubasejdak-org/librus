@@ -20,7 +20,7 @@ export function StatusPanel() {
   }, []);
 
   return (
-    <dl className="space-y-2 rounded-md border-2 border-black p-4 text-lg">
+    <dl className="space-y-2 rounded-2xl border-2 border-black p-4 text-lg">
       <div>
         <dd data-testid="online-status">{online ? strings.online : strings.offline}</dd>
       </div>

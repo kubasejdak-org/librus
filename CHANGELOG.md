@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- The app is easier for a child to use: a large bottom menu with icons, big icon tiles for choosing a class and a class
+  feature, a large back button on every screen, and students shown as big cards.
+- Forms for adding a class, a student or a subject open from a big "+" button, and starting a new school year moved to
+  the settings.
+- Buttons, text and form fields are larger, and attendance buttons show an icon next to their label.
+
 ### Added
 
 - Users can enter final subject grades from 1 to 6 and a conduct grade for each student, add or remove end-of-year

@@ -1,5 +1,6 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { SelectField } from "@/components/ui/fields";
 import { formatGrade } from "@/features/diary/rules";
 import { listClassGrades } from "@/infrastructure/database/diaryRepository";
@@ -27,10 +28,8 @@ export function GradebookPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.gradebookTitle} – {schoolClass.name}
       </h2>
       {subjects.length === 0 ? (

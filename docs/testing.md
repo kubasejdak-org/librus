@@ -29,7 +29,8 @@ automation cannot establish actual installed-PWA behavior on the target tablet.
 
 `pnpm lint`, `pnpm test` (Vitest) and `pnpm test:e2e` (Playwright). The e2e command builds two builds with different
 identifiers and serves them from a local server under `/librus/`, which allows exercising offline launch, persistence,
-and updates with and without unsaved edits. Headless Chromium does not replace the physical-device checks below.
+and updates with and without unsaved edits. If port 4173 is busy (for example forwarded by an IDE), set `E2E_PORT` to
+another port. Headless Chromium does not replace the physical-device checks below.
 
 ## Stage 4 manual acceptance on devices
 

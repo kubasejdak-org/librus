@@ -76,7 +76,7 @@ export function GradeForm({
 
   const suffix = editing ? `-${editing.id}` : "";
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       {roster && !editing && (
         <SelectField id={`grade-student${suffix}`} label={t.student} value={student} onChange={setStudent}>
           <option value="">{t.chooseStudent}</option>

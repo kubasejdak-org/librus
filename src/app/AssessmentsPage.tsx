@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ function AssessmentForm({
 
   const suffix = editing ? `-${editing.id}` : "";
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <SelectField
         id={`as-kind${suffix}`}
         label={t.kind}
@@ -112,10 +113,8 @@ export function AssessmentsPage() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to={`/klasy/${classId}`}>
-        {t.backToClass}
-      </Link>
-      <h2 className="text-2xl font-bold">
+      <BackLink to={`/klasy/${classId}`}>{t.backToClass}</BackLink>
+      <h2 className="text-3xl font-bold">
         {t.assessmentsTitle} – {schoolClass.name}
       </h2>
       {assessments.data.length === 0 && <p>{t.noAssessments}</p>}
@@ -135,7 +134,7 @@ export function AssessmentsPage() {
               />
             </li>
           ) : (
-            <li key={item.id} className="space-y-2 rounded-md border-2 border-black p-3 text-lg">
+            <li key={item.id} className="space-y-2 rounded-2xl border-2 border-black p-3 text-lg">
               <p className="font-bold">
                 {item.kind === "test" ? t.test : t.quiz}: {subjectName(item.subjectId)}, {formatDatePl(item.date)}
               </p>

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { createHashRouter, Link, Outlet, RouterProvider, useLocation } from "react-router";
-import { organizationStrings } from "@/shared/organizationStrings";
+import { createHashRouter, Outlet, RouterProvider, useLocation } from "react-router";
+import { BottomNav } from "@/components/ui/nav";
 import { strings } from "@/shared/strings";
 import { AppProvider } from "./AppProvider";
 import { useApp } from "./context";
@@ -28,26 +28,16 @@ function Layout() {
     if (!pathname.startsWith("/ustawienia")) lockParent();
   }, [pathname, lockParent]);
   return (
-    <div className="mx-auto max-w-3xl p-4">
-      <header className="mb-6">
+    <div className="mx-auto max-w-3xl space-y-6 p-4 pb-32">
+      <header>
         <h1 className="text-3xl font-bold">{strings.appName}</h1>
         <p className="text-lg">{strings.appSubtitle}</p>
-        <nav className="mt-3 flex gap-4">
-          <Link className="inline-flex min-h-12 items-center text-lg underline" to="/">
-            {strings.navHome}
-          </Link>
-          <Link className="inline-flex min-h-12 items-center text-lg underline" to="/kalendarz">
-            {organizationStrings.calendarLink}
-          </Link>
-          <Link className="inline-flex min-h-12 items-center text-lg underline" to="/ustawienia">
-            {strings.navSettings}
-          </Link>
-        </nav>
       </header>
       <Outlet />
-      <footer className="mt-8 text-sm" aria-label={strings.buildId}>
+      <footer className="text-sm" aria-label={strings.buildId}>
         {strings.buildId}: <span data-testid="build-id">{__BUILD_ID__}</span>
       </footer>
+      <BottomNav pathname={pathname} />
     </div>
   );
 }

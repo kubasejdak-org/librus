@@ -12,9 +12,11 @@ test("creates a class, students and subjects that survive an offline reload", as
 
   await addStudent(page, "2", "Testowy", "Jan");
   await addStudent(page, "1", "Przykładowa", "Anna");
+  await page.getByRole("button", { name: "Nowy przedmiot" }).click();
   await page.getByLabel("Nazwa przedmiotu").fill("Matematyka");
   await page.getByRole("button", { name: "Dodaj przedmiot" }).click();
 
+  await page.getByRole("button", { name: "Nowy uczeń" }).click();
   await page.getByLabel("Numer").fill("1");
   await page.getByLabel("Nazwisko").fill("Duplikat");
   await page.getByLabel("Imię").fill("Ewa");
@@ -23,7 +25,7 @@ test("creates a class, students and subjects that survive an offline reload", as
 
   await context.setOffline(true);
   await page.reload();
-  const rows = page.getByTestId("roster").locator("tbody tr");
+  const rows = page.getByTestId("roster").locator("li");
   await expect(rows.first()).toContainText("Przykładowa");
   await expect(rows.nth(1)).toContainText("Testowy");
   await expect(page.getByTestId("subject-list")).toContainText("Matematyka");
@@ -83,7 +85,7 @@ test("backup exported from one browser profile can be imported into another", as
 
   const context = await browser.newContext();
   const fresh = await context.newPage();
-  await fresh.goto("http://localhost:4173/librus/#/ustawienia");
+  await fresh.goto(`http://localhost:${process.env.E2E_PORT ?? 4173}/librus/#/ustawienia`);
 
   const bad = testInfo.outputPath("bad.json");
   await (await import("node:fs/promises")).writeFile(bad, '{"format":"nope"}');

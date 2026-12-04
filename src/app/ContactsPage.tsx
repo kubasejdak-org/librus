@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
-import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/nav";
 import { DeleteButton, TextField } from "@/components/ui/fields";
 import {
   addContact,
@@ -46,10 +46,8 @@ function Contacts() {
 
   return (
     <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to="/ustawienia">
-        {strings.settingsTitle}
-      </Link>
-      <h2 className="text-2xl font-bold">{t.contactsTitle}</h2>
+      <BackLink to="/ustawienia">{strings.settingsTitle}</BackLink>
+      <h2 className="text-3xl font-bold">{t.contactsTitle}</h2>
       <p>{t.contactsIntro}</p>
 
       {contacts.length === 0 && <p>{t.noContacts}</p>}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
+import { AddToggle, BackLink, PageTitle, Tile, TileGrid } from "@/components/ui/nav";
 import type { RosterEntry, SchoolClass, Subject } from "@/features/school/types";
 import { parseRegisterNumber, validateRequiredName } from "@/features/school/validation";
 import {
@@ -20,7 +22,7 @@ import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
 
-const inputClass = "min-h-12 w-full rounded-md border-2 border-black px-3 text-lg";
+const inputClass = "min-h-14 w-full rounded-xl border-2 border-black px-3 text-lg";
 
 function errorMessage(error: unknown) {
   return error instanceof DomainError ? error.message : strings.genericError;
@@ -30,10 +32,12 @@ function StudentForm({
   classId,
   editing,
   onDone,
+  onCancel,
 }: {
   classId: string;
   editing: RosterEntry | null;
   onDone: () => void;
+  onCancel: () => void;
 }) {
   const { db } = useApp();
   const [registerNumber, setRegisterNumber] = useState(editing ? String(editing.enrollment.registerNumber) : "");
@@ -61,7 +65,7 @@ function StudentForm({
   };
 
   return (
-    <form className="space-y-3 rounded-md border-2 border-black p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <label className="block text-lg font-semibold" htmlFor="student-number">
         {strings.registerNumber}
       </label>
@@ -93,11 +97,9 @@ function StudentForm({
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-3">
         <Button type="submit">{editing ? strings.saveStudent : strings.addStudent}</Button>
-        {editing && (
-          <Button type="button" variant="outline" onClick={onDone}>
-            {strings.cancel}
-          </Button>
-        )}
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {strings.cancel}
+        </Button>
       </div>
     </form>
   );
@@ -168,6 +170,7 @@ function SubjectsSection({ classId }: { classId: string }) {
   const { db } = useApp();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [name, setName] = useState("");
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useUnsavedForm(name.length > 0);
 
@@ -185,6 +188,7 @@ function SubjectsSection({ classId }: { classId: string }) {
       await addSubject(db, classId, valid.value);
       setName("");
       setError(null);
+      setOpen(false);
       refresh();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -193,7 +197,7 @@ function SubjectsSection({ classId }: { classId: string }) {
 
   return (
     <section className="space-y-3" aria-labelledby="subjects-title">
-      <h3 id="subjects-title" className="text-xl font-bold">
+      <h3 id="subjects-title" className="text-2xl font-bold">
         {strings.subjectsTitle}
       </h3>
       {subjects.length === 0 ? (
@@ -205,19 +209,26 @@ function SubjectsSection({ classId }: { classId: string }) {
           ))}
         </ul>
       )}
-      <form className="space-y-3" onSubmit={onSubmit}>
-        <label className="block text-lg font-semibold" htmlFor="subject-name">
-          {strings.subjectName}
-        </label>
-        <input
-          id="subject-name"
-          className={inputClass}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        {error && <p role="alert">{error}</p>}
-        <Button type="submit">{strings.addSubject}</Button>
-      </form>
+      <AddToggle label={strings.newSubject} open={open} onOpenChange={setOpen}>
+        <form className="space-y-3" onSubmit={onSubmit}>
+          <label className="block text-lg font-semibold" htmlFor="subject-name">
+            {strings.subjectName}
+          </label>
+          <input
+            id="subject-name"
+            className={inputClass}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          {error && <p role="alert">{error}</p>}
+          <div className="flex gap-3">
+            <Button type="submit">{strings.addSubject}</Button>
+            <Button type="button" variant="outline" onClick={() => (setName(""), setError(null), setOpen(false))}>
+              {strings.cancel}
+            </Button>
+          </div>
+        </form>
+      </AddToggle>
     </section>
   );
 }
@@ -229,6 +240,7 @@ export function ClassPage() {
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [editing, setEditing] = useState<RosterEntry | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [showForm, setShowForm] = useState(false);
 
   const refreshRoster = useCallback(() => {
     listRoster(db, classId).then(setRoster);
@@ -244,89 +256,90 @@ export function ClassPage() {
 
   const done = () => {
     setEditing(null);
+    setShowForm(false);
     setFormKey((value) => value + 1);
     refreshRoster();
   };
 
   return (
-    <main className="space-y-6">
-      <Link className="inline-flex min-h-12 items-center text-lg underline" to="/">
-        {strings.back}
-      </Link>
-      <h2 className="text-2xl font-bold">
+    <main className="space-y-8">
+      <BackLink to="/">{strings.back}</BackLink>
+      <PageTitle icon="classes">
         {strings.className_} {schoolClass.name}
-      </h2>
-      <nav aria-label={strings.appSubtitle} className="flex flex-wrap gap-3">
-        <Button asChild>
-          <Link to={`/klasy/${classId}/dzien`}>{t.today}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/oceny`}>{t.gradebookLink}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/plan`}>{t.timetableLink}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/prace-domowe`}>{o.homeworkLink}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/sprawdziany`}>{o.assessmentsLink}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/wiadomosc`}>{o.messageLink}</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to={`/klasy/${classId}/koniec-roku`}>{y.yearLink}</Link>
-        </Button>
+      </PageTitle>
+      <nav aria-label={strings.appSubtitle}>
+        <TileGrid>
+          <Tile to={`/klasy/${classId}/dzien`} icon="today">
+            {t.today}
+          </Tile>
+          <Tile to={`/klasy/${classId}/oceny`} icon="grades">
+            {t.gradebookLink}
+          </Tile>
+          <Tile to={`/klasy/${classId}/plan`} icon="timetable">
+            {t.timetableLink}
+          </Tile>
+          <Tile to={`/klasy/${classId}/prace-domowe`} icon="homework">
+            {o.homeworkLink}
+          </Tile>
+          <Tile to={`/klasy/${classId}/sprawdziany`} icon="tests">
+            {o.assessmentsLink}
+          </Tile>
+          <Tile to={`/klasy/${classId}/wiadomosc`} icon="message" tone="white">
+            {o.messageLink}
+          </Tile>
+          <Tile to={`/klasy/${classId}/koniec-roku`} icon="year" tone="white">
+            {y.yearLink}
+          </Tile>
+        </TileGrid>
       </nav>
-      <section className="space-y-3" aria-labelledby="roster-title">
-        <h3 id="roster-title" className="text-xl font-bold">
+      <section className="space-y-4" aria-labelledby="roster-title">
+        <h3 id="roster-title" className="text-2xl font-bold">
           {strings.rosterTitle}
         </h3>
         {roster.length === 0 ? (
-          <p>{strings.rosterEmpty}</p>
+          <p className="text-xl">{strings.rosterEmpty}</p>
         ) : (
-          <table className="w-full text-left text-lg" data-testid="roster">
-            <thead>
-              <tr>
-                <th scope="col">{strings.registerNumber}</th>
-                <th scope="col">{strings.lastName}</th>
-                <th scope="col">{strings.firstName}</th>
-                <th scope="col">{strings.className_}</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
-              {roster.map((entry) => (
-                <tr key={entry.enrollment.id}>
-                  <td>{entry.enrollment.registerNumber}</td>
-                  <td>
-                    <Link className="underline" to={`/klasy/${classId}/uczniowie/${entry.enrollment.id}`}>
-                      {entry.student.lastName}
-                    </Link>
-                  </td>
-                  <td>{entry.student.firstName}</td>
-                  <td>{schoolClass.name}</td>
-                  <td>
-                    <Button
-                      variant="outline"
-                      aria-label={`${strings.editStudent}: ${entry.student.lastName} ${entry.student.firstName}`}
-                      onClick={() => setEditing(entry)}
-                    >
-                      {strings.editStudent}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="space-y-3" data-testid="roster">
+            {roster.map((entry) => (
+              <li key={entry.enrollment.id} className="flex items-stretch gap-3">
+                <Link
+                  to={`/klasy/${classId}/uczniowie/${entry.enrollment.id}`}
+                  className="flex min-h-16 flex-1 items-center gap-4 rounded-2xl border-2 border-black bg-white p-3 text-xl font-bold text-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
+                    {entry.enrollment.registerNumber}
+                  </span>
+                  <span>
+                    {entry.student.lastName} {entry.student.firstName}
+                  </span>
+                </Link>
+                <Button
+                  variant="outline"
+                  aria-label={`${strings.editStudent}: ${entry.student.lastName} ${entry.student.firstName}`}
+                  onClick={() => {
+                    setEditing(entry);
+                    setShowForm(true);
+                  }}
+                >
+                  <Icon name="edit" className="size-6" />
+                  {strings.editStudent}
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
-        <StudentForm
-          key={editing ? editing.enrollment.id : `new-${formKey}`}
-          classId={classId}
-          editing={editing}
-          onDone={done}
-        />
+        <AddToggle label={strings.newStudent} open={showForm} onOpenChange={setShowForm}>
+          <StudentForm
+            key={editing ? editing.enrollment.id : `new-${formKey}`}
+            classId={classId}
+            editing={editing}
+            onDone={done}
+            onCancel={() => {
+              setEditing(null);
+              setShowForm(false);
+            }}
+          />
+        </AddToggle>
       </section>
       <SubjectsSection classId={classId} />
     </main>

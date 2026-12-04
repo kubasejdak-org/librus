@@ -25,6 +25,11 @@ theme only. No zoom required for ordinary use.
 | Year completion | Final grades, conduct, points, promotion decisions, print actions                                                    |
 | Settings        | PINs, backups, archives, resets, build identifier                                                                    |
 
+Navigation is icon-first for a child who has just learnt to read: a bottom bar (Klasy, Kalendarz, Ustawienia), big tiles
+with an icon and a short label for choosing a class and a class feature, a large "back" button on every inner screen,
+and rarely used forms (new class, student or subject) behind a big "+" button. The next-year wizard is in the settings.
+Icons are local line icons and always accompany a text label.
+
 Exact screen layouts and class landing navigation are proposed until tested. Prefer attendance-first class access. Use
 plain Polish labels, clear confirmations for destructive actions and simple back navigation. Keep free-text
 remarks/praise without canned suggestions. Suggested minimum touch target 48 CSS px; validate actual readability on the

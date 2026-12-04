@@ -30,13 +30,13 @@ export function PinForm({ title, label, submitLabel, onSubmit }: PinFormProps) {
 
   return (
     <form className="space-y-3" onSubmit={handle}>
-      <h2 className="text-2xl font-bold">{title}</h2>
+      <h2 className="text-3xl font-bold">{title}</h2>
       <label className="block text-lg font-semibold" htmlFor="pin-input">
         {label}
       </label>
       <input
         id="pin-input"
-        className="min-h-12 w-40 rounded-md border-2 border-black px-3 text-center text-2xl tracking-widest"
+        className="min-h-12 w-40 rounded-2xl border-2 border-black px-3 text-center text-2xl tracking-widest"
         type="password"
         inputMode="numeric"
         autoComplete="off"
