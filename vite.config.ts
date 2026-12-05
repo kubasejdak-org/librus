@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,7 +26,10 @@ export default defineConfig(() => {
     define: { __BUILD_ID__: JSON.stringify(resolveBuildId()) },
     resolve: { alias: { "@": path.resolve(rootDir, "src") } },
     build: process.env.BUILD_OUT_DIR ? { outDir: process.env.BUILD_OUT_DIR } : {},
+    // `pnpm dev:phone` serves over HTTPS on the network: phones need a secure context for crypto and service workers.
+    server: process.env.DEV_HTTPS ? { host: true } : {},
     plugins: [
+      ...(process.env.DEV_HTTPS ? [basicSsl()] : []),
       react(),
       tailwindcss(),
       VitePWA({
