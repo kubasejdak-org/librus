@@ -42,7 +42,10 @@ export function HomePage() {
 
   return (
     <main className="space-y-8">
-      <PageTitle icon="classes">{strings.classesTitle}</PageTitle>
+      <div>
+        <PageTitle icon="classes">{strings.classesTitle}</PageTitle>
+        <p className="text-lg">{strings.appSubtitle}</p>
+      </div>
       {classes.length === 0 ? (
         <p className="text-xl">{strings.noClasses}</p>
       ) : (
@@ -73,7 +76,7 @@ export function HomePage() {
             onChange={(event) => setName(event.target.value)}
           />
           {error && <p role="alert">{error}</p>}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button type="submit">{strings.addClass}</Button>
             <Button
               type="button"

@@ -141,17 +141,33 @@ export function DayPage() {
         <p className="text-xl" data-testid="day-label">
           {formatDatePl(date)}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => go(addDays(date, -1))}>
+        <div className="grid grid-cols-3 gap-2">
+          <Button
+            variant="outline"
+            className="min-h-16 flex-col gap-0 px-1 py-1 text-base"
+            aria-label={t.previousDay}
+            onClick={() => go(addDays(date, -1))}
+          >
             <Icon name="prev" className="size-6" />
-            {t.previousDay}
+            Poprzedni
           </Button>
-          <Button variant="outline" onClick={() => go(addDays(date, 1))}>
-            {t.nextDay}
+          <Button
+            variant="outline"
+            className="min-h-16 flex-col gap-0 px-1 py-1 text-base"
+            aria-label={t.goToToday}
+            onClick={() => go(toDateString(new Date()))}
+          >
+            <Icon name="today" className="size-6" />
+            Dziś
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-16 flex-col gap-0 px-1 py-1 text-base"
+            aria-label={t.nextDay}
+            onClick={() => go(addDays(date, 1))}
+          >
             <Icon name="next" className="size-6" />
-          </Button>
-          <Button variant="outline" onClick={() => go(toDateString(new Date()))}>
-            {t.goToToday}
+            Następny
           </Button>
         </div>
         <TextField

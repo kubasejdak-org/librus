@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:phone": "DEV_HTTPS=1 vite --port 5180 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint . && prettier --check . && tsc --noEmit",
@@ -37,6 +38,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",

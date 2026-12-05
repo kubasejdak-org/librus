@@ -20,7 +20,9 @@ Deployed at <https://kubasejdak-org.github.io/librus/>.
 ## Development workflow
 
 Use Node.js LTS, pnpm and the repository devcontainer. Scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm test`,
-`pnpm test:e2e` (run `pnpm exec playwright install chromium` once). Details: [Testing](docs/testing.md).
+`pnpm dev:phone` (HTTPS dev server on the network, to open the app from a phone on the same Wi-Fi; accept the
+self-signed certificate warning), `pnpm test:e2e` (run `pnpm exec playwright install chromium` once). Details:
+[Testing](docs/testing.md).
 
 Use short-lived feature/fix branches and pull requests into `main`. CI validates PRs; GitHub Actions deploys main to
 GitHub Pages. No develop or release branches. Git tags mark milestones; the build identifier comes from `git describe`

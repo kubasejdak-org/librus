@@ -142,11 +142,11 @@ function PinSection() {
         {strings.pinSection}
       </h3>
       <p>{strings.pinForgottenNote}</p>
-      <div className="flex gap-3">
-        <Button variant={kind === "user" ? "default" : "outline"} onClick={() => setKind("user")}>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="px-2" variant={kind === "user" ? "default" : "outline"} onClick={() => setKind("user")}>
           {strings.userPinTab}
         </Button>
-        <Button variant={kind === "parent" ? "default" : "outline"} onClick={() => setKind("parent")}>
+        <Button className="px-2" variant={kind === "parent" ? "default" : "outline"} onClick={() => setKind("parent")}>
           {strings.parentPinTab}
         </Button>
       </div>
@@ -263,7 +263,7 @@ function BackupSection() {
           aria-label={strings.importBackup}
         >
           <p className="text-lg">{strings.importConfirm}</p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button onClick={onConfirmImport}>{strings.importConfirmYes}</Button>
             <Button variant="outline" onClick={() => setPending(null)}>
               {strings.cancel}

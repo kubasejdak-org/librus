@@ -90,7 +90,7 @@ function Wizard({
       <div className="space-y-3 rounded-2xl border-2 border-black p-4" role="alertdialog" aria-label={t.confirmTitle}>
         <h3 className="text-xl font-bold">{t.confirmTitle}</h3>
         <p className="text-lg">{t.confirmBody}</p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button onClick={onConfirm}>{t.confirmYes}</Button>
           <Button variant="outline" onClick={() => setConfirming(false)}>
             {strings.cancel}

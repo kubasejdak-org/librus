@@ -30,6 +30,10 @@ with an icon and a short label for choosing a class and a class feature, a large
 and rarely used forms (new class, student or subject) behind a big "+" button. The next-year wizard is in the settings.
 Icons are local line icons and always accompany a text label.
 
+The app title is not repeated at the top of screens; only the home screen keeps its "Lista obecności" subtitle. Pinch
+and double-tap zoom are disabled, so layouts must fit narrow phones (checked at 320 px) without horizontal scrolling.
+Previous and next controls always share one row.
+
 Exact screen layouts and class landing navigation are proposed until tested. Prefer attendance-first class access. Use
 plain Polish labels, clear confirmations for destructive actions and simple back navigation. Keep free-text
 remarks/praise without canned suggestions. Suggested minimum touch target 48 CSS px; validate actual readability on the

@@ -9,6 +9,14 @@
 - Forms for adding a class, a student or a subject open from a big "+" button, and starting a new school year moved to
   the settings.
 - Buttons, text and form fields are larger, and attendance buttons show an icon next to their label.
+- The app name no longer takes space at the top of each screen.
+- Previous, today and next buttons sit in one row on the daily diary, and previous and next month buttons sit in one row
+  in the calendar, so they no longer break into several lines on a phone.
+- Pinch and double-tap zoom are disabled.
+
+### Fixed
+
+- Pages with date fields and some button rows no longer scroll sideways on a phone.
 
 ### Added
 
