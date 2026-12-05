@@ -36,7 +36,7 @@ test("organizes homework, a test, the calendar and prepares parent messages", as
 
   await page.goto("./#/kalendarz");
   await page.getByLabel("Rok").fill("2030");
-  await page.getByLabel("Miesiąc").selectOption({ label: "styczeń" });
+  await page.getByLabel("Miesiąc", { exact: true }).selectOption({ label: "styczeń" });
   await page.getByRole("button", { name: /10 stycznia 2030/ }).click();
   await expect(page.getByTestId("day-entries")).toContainText("Sprawdzian: 1A, Matematyka – Ułamki");
   await page.getByLabel("Nazwa wydarzenia").fill("Wycieczka do muzeum");

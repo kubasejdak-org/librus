@@ -17,7 +17,7 @@ export function TextField({
   list,
 }: FieldProps & { value: string; onChange: (value: string) => void; type?: string; list?: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
@@ -41,7 +41,7 @@ export function SelectField({
   children,
 }: FieldProps & { value: string; onChange: (value: string) => void; children: ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
@@ -59,7 +59,7 @@ export function TextAreaField({
   onChange,
 }: FieldProps & { value: string; onChange: (value: string) => void }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="block text-xl font-semibold" htmlFor={id}>
         {label}
       </label>
@@ -94,7 +94,7 @@ export function DeleteButton({
     );
   }
   return (
-    <span className="inline-flex gap-2">
+    <span className="inline-flex flex-wrap gap-2">
       <Button type="button" onClick={onConfirm}>
         {confirmLabel}
       </Button>

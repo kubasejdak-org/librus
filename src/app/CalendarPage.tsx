@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { DeleteButton, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { formatDatePl, toDateString } from "@/features/diary/dates";
 import type { CalendarEvent } from "@/features/organization/types";
@@ -63,7 +64,7 @@ function EventForm({
         onChange={setDescription}
       />
       {error && <p role="alert">{error}</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button type="submit" className="bg-[#C04485] text-white">
           {editing ? t.saveEvent : t.addEvent}
         </Button>
@@ -133,13 +134,27 @@ export function CalendarPage() {
   return (
     <main className="space-y-6">
       <h2 className={`text-2xl font-bold ${PINK}`}>{t.calendarTitle}</h2>
-      <div className="flex flex-wrap items-end gap-3">
-        <Button variant="outline" className="border-[#C04485] text-[#C04485]" onClick={() => move(-1)}>
-          {t.previousMonth}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant="outline"
+          className="min-h-16 flex-col gap-0 border-[#C04485] px-1 py-1 text-base text-[#C04485]"
+          aria-label={t.previousMonth}
+          onClick={() => move(-1)}
+        >
+          <Icon name="prev" className="size-6" />
+          Poprzedni
         </Button>
-        <Button variant="outline" className="border-[#C04485] text-[#C04485]" onClick={() => move(1)}>
-          {t.nextMonth}
+        <Button
+          variant="outline"
+          className="min-h-16 flex-col gap-0 border-[#C04485] px-1 py-1 text-base text-[#C04485]"
+          aria-label={t.nextMonth}
+          onClick={() => move(1)}
+        >
+          <Icon name="next" className="size-6" />
+          Następny
         </Button>
+      </div>
+      <div className="grid grid-cols-2 items-end gap-2">
         <SelectField
           id="calendar-month"
           label={t.month}

@@ -28,11 +28,7 @@ function Layout() {
     if (!pathname.startsWith("/ustawienia")) lockParent();
   }, [pathname, lockParent]);
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 pb-32">
-      <header>
-        <h1 className="text-3xl font-bold">{strings.appName}</h1>
-        <p className="text-lg">{strings.appSubtitle}</p>
-      </header>
+    <div className="mx-auto max-w-3xl space-y-6 p-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))]">
       <Outlet />
       <footer className="text-sm" aria-label={strings.buildId}>
         {strings.buildId}: <span data-testid="build-id">{__BUILD_ID__}</span>

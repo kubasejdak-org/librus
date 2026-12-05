@@ -54,7 +54,7 @@ export function BehaviorForm({
       <TextField id={`behavior-date${suffix}`} label={t.date} type="date" value={date} onChange={setDate} />
       <TextAreaField id={`behavior-text${suffix}`} label={t.behaviorText} value={text} onChange={setText} />
       {error && <p role="alert">{error}</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button type="submit">{editing ? t.saveBehavior : t.addBehavior}</Button>
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>

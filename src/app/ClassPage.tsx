@@ -95,7 +95,7 @@ function StudentForm({
         onChange={(event) => setFirstName(event.target.value)}
       />
       {error && <p role="alert">{error}</p>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button type="submit">{editing ? strings.saveStudent : strings.addStudent}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           {strings.cancel}
@@ -221,7 +221,7 @@ function SubjectsSection({ classId }: { classId: string }) {
             onChange={(event) => setName(event.target.value)}
           />
           {error && <p role="alert">{error}</p>}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button type="submit">{strings.addSubject}</Button>
             <Button type="button" variant="outline" onClick={() => (setName(""), setError(null), setOpen(false))}>
               {strings.cancel}
@@ -301,10 +301,10 @@ export function ClassPage() {
         ) : (
           <ul className="space-y-3" data-testid="roster">
             {roster.map((entry) => (
-              <li key={entry.enrollment.id} className="flex items-stretch gap-3">
+              <li key={entry.enrollment.id} className="flex items-stretch gap-2">
                 <Link
                   to={`/klasy/${classId}/uczniowie/${entry.enrollment.id}`}
-                  className="flex min-h-16 flex-1 items-center gap-4 rounded-2xl border-2 border-black bg-white p-3 text-xl font-bold text-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-2xl border-2 border-black bg-white p-3 text-xl font-bold text-black focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-2xl">
                     {entry.enrollment.registerNumber}
@@ -315,6 +315,7 @@ export function ClassPage() {
                 </Link>
                 <Button
                   variant="outline"
+                  className="shrink-0 px-3"
                   aria-label={`${strings.editStudent}: ${entry.student.lastName} ${entry.student.firstName}`}
                   onClick={() => {
                     setEditing(entry);

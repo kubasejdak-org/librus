@@ -10,9 +10,38 @@ html {
   font-size: 18px;
 }
 
+/* No pinch or double-tap zoom: layouts are sized for touch and zooming only causes accidental layout shifts. */
+html,
+body {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   background: #fff;
   color: #000;
   font-family: var(--font-sans);
+}
+
+/* Phone browsers give date inputs an intrinsic width that can overflow their container; let every field shrink. */
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+input[type="date"],
+input[type="time"] {
+  display: block;
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
 }
