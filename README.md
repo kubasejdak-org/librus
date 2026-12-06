@@ -8,12 +8,9 @@ stays in the browser's IndexedDB; manual backups are essential.
 
 ## Project status
 
-Stages 0 (project bootstrap) and 1 (foundation) are accepted. Stage 2 (school diary) is implemented. Stage 3 (school
-organization: calendar, homework, assessments, parent contacts and `mailto` messages) is implemented and awaiting
-acceptance on physical devices. Stage 2 provides timetables, lessons, attendance, grades, remarks and praise, student
-details and daily history. Stage 1 provides classes, students, subjects, PINs, settings and manual backup/restore.
-Diary, organization and year-completion features are not implemented yet. See
-[the implementation plan](docs/implementation-plan.md).
+Stages 0 (project bootstrap) and 1 (foundation) are accepted. Stages 2–4 (school diary, school organization and school
+year completion) are implemented and awaiting physical-device acceptance. Stage 5 is in progress. See the
+[implementation plan](docs/implementation-plan.md) and [device acceptance checklists](docs/testing.md).
 
 Deployed at <https://kubasejdak-org.github.io/librus/>.
 
@@ -32,6 +29,7 @@ the tag).
 ## Documentation
 
 - [Requirements](docs/requirements.md)
+- [Decisions](docs/decisions.md)
 - [Architecture](docs/architecture.md)
 - [Data model](docs/data-model.md)
 - [UI design](docs/ui-design.md)

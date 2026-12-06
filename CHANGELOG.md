@@ -2,24 +2,16 @@
 
 ## Unreleased
 
-### Changed
-
-- The app is easier for a child to use: a large bottom menu with icons, big icon tiles for choosing a class and a class
-  feature, a large back button on every screen, and students shown as big cards.
-- Forms for adding a class, a student or a subject open from a big "+" button, and starting a new school year moved to
-  the settings.
-- Buttons, text and form fields are larger, and attendance buttons show an icon next to their label.
-- The app name no longer takes space at the top of each screen.
-- Previous, today and next buttons sit in one row on the daily diary, and previous and next month buttons sit in one row
-  in the calendar, so they no longer break into several lines on a phone.
-- Pinch and double-tap zoom are disabled.
-
-### Fixed
-
-- Pages with date fields and some button rows no longer scroll sideways on a phone.
-
 ### Added
 
+- Users can remove students from a class roster and restore them from the archive with their records intact.
+- Users can permanently delete a class and its associated records after confirmation.
+- Users can choose darker and lighter app-wide accent colors in Settings.
+- Users can choose a class name from grids of numbers 1–9 and letters A–I or enter a custom name.
+- The new student form suggests the first available register number and allows users to change it.
+- Users can reset all local school data and settings by confirming with the parent PIN.
+- Users manage a shared subject catalogue in a dedicated tab and choose its subjects per class. Existing grades and
+  lesson history keep their subject names when a subject is removed.
 - Users can enter final subject grades from 1 to 6 and a conduct grade for each student, add or remove end-of-year
   points with a reason, see the points total, and record whether a student is promoted or repeats the class.
 - Users can download a printable certificate with the student's final grades, conduct and points, with first and last
@@ -53,8 +45,7 @@
 - Users can add, edit and delete free-text remarks and praise, and see their counts per student.
 - Users can browse earlier days and see each student's attendance counts.
 - Backups include the diary data, and backups made by the previous version can still be restored.
-- Users can create classes, add students with a register number, surname and first name, and add and rename subjects for
-  each class.
+- Users can create classes and add students with a register number, surname and first name.
 - A school name and school year are created automatically on first launch and can be edited in the settings.
 - Users can protect the app with a four-digit user PIN and the settings with a separate parent PIN.
     - A forgotten PIN cannot be recovered.
@@ -63,3 +54,24 @@
 - New versions are installed automatically in the background and activated on launch or when the app is in the
   background, never while there are unsaved changes.
 - The current build identifier is shown in the app.
+
+### Changed
+
+- When a user PIN is set, the app locks in the background and resumes the same screen after unlocking.
+- The centered unlock screen offers an on-screen numeric keypad.
+
+- The class selection screen opens directly on the class list.
+
+- The class overview uses compact navigation tiles and a numbered roster, with a dedicated screen for managing students.
+- The app uses a bottom menu with icons, icon tiles for choosing a class, and back links on detail screens.
+- Forms for adding a class, a student or a subject open from a "+" button, and starting a new school year moved to the
+  settings.
+- Attendance buttons show an icon next to their label.
+- The app name no longer takes space at the top of each screen.
+- Previous, today and next buttons sit in one row on the daily diary, and previous and next month buttons sit in one row
+  in the calendar, so they no longer break into several lines on a phone.
+- Pinch and double-tap zoom are disabled.
+
+### Fixed
+
+- Pages with date fields and some button rows no longer scroll sideways on a phone.

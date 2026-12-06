@@ -23,17 +23,27 @@ export async function addClass(page: Page, name: string) {
 }
 
 export async function addStudent(page: Page, number: string, lastName: string, firstName: string) {
-  await page.getByRole("button", { name: "Nowy uczeń" }).click();
+  await page.getByRole("link", { name: "Uczniowie", exact: true }).click();
+  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
   await page.getByLabel("Numer").fill(number);
   await page.getByLabel("Nazwisko").fill(lastName);
   await page.getByLabel("Imię").fill(firstName);
-  await page.getByRole("button", { name: "Dodaj ucznia" }).click();
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page.getByTestId("roster")).toContainText(lastName);
+  await page.getByRole("link", { name: "Wróć do klasy" }).click();
 }
 
 export async function addSubject(page: Page, name: string) {
-  await page.getByRole("button", { name: "Nowy przedmiot" }).click();
+  const classUrl = page.url();
+  await page.getByRole("navigation", { name: "Menu główne" }).getByRole("link", { name: "Przedmioty" }).click();
+  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
   await page.getByLabel("Nazwa przedmiotu", { exact: true }).fill(name);
-  await page.getByRole("button", { name: "Dodaj przedmiot" }).click();
-  await expect(page.getByTestId("subject-list")).toContainText(name);
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
+  await expect(page.getByTestId("subject-catalog")).toContainText(name);
+  await page.goto(classUrl);
+  await page.getByRole("link", { name: "Przedmioty klasy", exact: true }).click();
+  const subject = page.getByRole("checkbox", { name, exact: true });
+  await subject.click();
+  await expect(subject).toBeChecked();
+  await page.getByRole("link", { name: "Wróć do klasy" }).click();
 }

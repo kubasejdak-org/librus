@@ -60,11 +60,13 @@ function HomeworkForm({
     <form className="space-y-3 rounded-2xl border-2 border-black p-4" onSubmit={onSubmit}>
       <SelectField id={`hw-subject${suffix}`} label={t.subject} value={subjectId} onChange={setSubjectId}>
         <option value="">{t.chooseSubject}</option>
-        {subjects.map((subject) => (
-          <option key={subject.id} value={subject.id}>
-            {subject.name}
-          </option>
-        ))}
+        {subjects
+          .filter((subject) => !subject.archivedAt || subject.id === editing?.subjectId)
+          .map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.name}
+            </option>
+          ))}
       </SelectField>
       <TextAreaField
         id={`hw-description${suffix}`}
@@ -157,7 +159,7 @@ export function HomeworkPage() {
   const [formKey, setFormKey] = useState(0);
 
   if (!classData.data || !homework.data) return <p>{strings.loading}</p>;
-  const { schoolClass, roster, subjects } = classData.data;
+  const { schoolClass, roster, subjects, activeSubjects } = classData.data;
   if (!schoolClass) return <p>{strings.classNotFound}</p>;
   const { items, completions } = homework.data;
   const subjectName = (id: string) => subjects.find((item) => item.id === id)?.name ?? "?";
@@ -227,7 +229,7 @@ export function HomeworkPage() {
           ),
         )}
       </ul>
-      {subjects.length === 0 ? (
+      {activeSubjects.length === 0 ? (
         <p>{t.needSubjects}</p>
       ) : (
         <HomeworkForm

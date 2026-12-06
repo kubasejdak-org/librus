@@ -1,6 +1,7 @@
+import { addSubject } from "./subjectFixtures";
 // Development-only fictional sample data. Never include real personal data here.
 import type { Db } from "./db";
-import { addStudent, addSubject, createClass, DomainError } from "./schoolRepository";
+import { addStudent, createClass, DomainError } from "./schoolRepository";
 
 const STUDENTS: [number, string, string][] = [
   [1, "Przykładowa", "Anna"],

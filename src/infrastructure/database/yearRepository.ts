@@ -15,6 +15,7 @@ import type {
   PromotionChoice,
   PromotionDecision,
 } from "@/features/year/types";
+import { listSubjects, requireSubjectInClass } from "./subjectRepository";
 import type { Db } from "./db";
 import { DomainError } from "./schoolRepository";
 
@@ -43,7 +44,7 @@ export async function setFinalGrade(
   subjectId: string,
   value: number | null,
 ): Promise<void> {
-  await db.transaction("rw", [db.finalGrades, db.enrollments, db.subjects], async () => {
+  await db.transaction("rw", [db.finalGrades, db.enrollments, db.subjects, db.subjectCatalog], async () => {
     const enrollment = await requireEnrollment(db, enrollmentId);
     const existing = await db.finalGrades.where("[enrollmentId+subjectId]").equals([enrollmentId, subjectId]).first();
     if (value === null) {
@@ -52,9 +53,7 @@ export async function setFinalGrade(
     }
     const valid = validateFinalGrade(value);
     if (!valid.ok) throw new DomainError(valid.error);
-    const subject = await db.subjects.get(subjectId);
-    if (!subject || subject.classId !== enrollment.classId)
-      throw new DomainError("Wybrany przedmiot nie należy do tej klasy.");
+    await requireSubjectInClass(db, subjectId, enrollment.classId, existing?.subjectId);
     if (existing) await db.finalGrades.update(existing.id, { value });
     else await db.finalGrades.add({ id: newId(), enrollmentId, subjectId, value });
   });
@@ -144,7 +143,16 @@ export async function startNextYear(db: Db, input: NextYearInput): Promise<Schoo
   const dates = validateYearDates(input.startDate, input.endDate);
   if (!dates.ok) throw new DomainError(dates.error);
 
-  const tables = [db.settings, db.years, db.classes, db.students, db.enrollments, db.subjects, db.timetableSlots];
+  const tables = [
+    db.settings,
+    db.years,
+    db.classes,
+    db.students,
+    db.enrollments,
+    db.subjects,
+    db.subjectCatalog,
+    db.timetableSlots,
+  ];
   return db.transaction("rw", tables, async () => {
     const settings = await db.settings.get("app");
     const oldYear = settings && (await db.years.get(settings.activeYearId));
@@ -210,18 +218,16 @@ export async function startNextYear(db: Db, input: NextYearInput): Promise<Schoo
 
     if (input.copySubjects) {
       for (const [classId, sources] of sourcesByClass) {
-        const idByName = new Map<string, string>();
+        const idByCatalog = new Map<string, string>();
         for (const [index, sourceId] of sources.entries()) {
-          const subjects = (await db.subjects.where("classId").equals(sourceId).toArray()).filter(
-            (item) => !item.archivedAt,
-          );
+          const subjects = await listSubjects(db, sourceId);
           const mapping = new Map<string, string>();
           for (const subject of subjects) {
-            let id = idByName.get(subject.name.toLowerCase());
+            let id = idByCatalog.get(subject.catalogId);
             if (!id) {
               id = newId();
-              idByName.set(subject.name.toLowerCase(), id);
-              const copy: Subject = { id, classId, name: subject.name, archivedAt: null };
+              idByCatalog.set(subject.catalogId, id);
+              const copy: Subject = { ...subject, id, classId };
               await db.subjects.add(copy);
             }
             mapping.set(subject.id, id);

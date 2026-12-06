@@ -11,6 +11,7 @@ import type { FinalConduct, FinalSubjectGrade, PointEntry, PromotionDecision } f
 import type { Attendance, BehaviorEntry, Grade, Lesson, TimetableSlot } from "@/features/diary/types";
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  CatalogSubject,
   Enrollment,
   SchoolClass,
   SchoolSession,
@@ -19,6 +20,8 @@ import type {
   Student,
   Subject,
 } from "@/features/school/types";
+
+import { liftClassSubjects } from "./subjectMigration";
 
 export const DB_NAME = "librus";
 
@@ -33,6 +36,7 @@ export function createDb(name: string = DB_NAME) {
     students: EntityTable<Student, "id">;
     enrollments: EntityTable<Enrollment, "id">;
     subjects: EntityTable<Subject, "id">;
+    subjectCatalog: EntityTable<CatalogSubject, "id">;
     timetableSlots: EntityTable<TimetableSlot, "id">;
     lessons: EntityTable<Lesson, "id">;
     attendance: EntityTable<Attendance, "id">;
@@ -84,6 +88,17 @@ export function createDb(name: string = DB_NAME) {
     pointEntries: "id, enrollmentId",
     promotionDecisions: "id, &enrollmentId",
   });
+  db.version(5)
+    .stores({
+      subjects: "id, classId, [classId+catalogId]",
+      subjectCatalog: "id, &key",
+    })
+    .upgrade(async (transaction) => {
+      const subjects = transaction.table<Subject, string>("subjects");
+      const { catalog, assignments } = liftClassSubjects(await subjects.toArray());
+      await transaction.table<CatalogSubject, string>("subjectCatalog").bulkAdd(catalog);
+      await subjects.bulkPut(assignments);
+    });
   return db;
 }
 

@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import { SelectField } from "@/components/ui/fields";
 import { formatGrade } from "@/features/diary/rules";
 import { listClassGrades } from "@/infrastructure/database/diaryRepository";
+import { listRoster } from "@/infrastructure/database/schoolRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
 import { strings } from "@/shared/strings";
 import { GradeForm } from "./GradeForm";
@@ -16,15 +17,19 @@ export function GradebookPage() {
   const { classId = "" } = useParams();
   const { db } = useApp();
   const classData = useClassData(classId);
-  const grades = useLoad(() => listClassGrades(db, classId), [db, classId]);
+  const grades = useLoad(async () => {
+    const [items, archived] = await Promise.all([listClassGrades(db, classId), listRoster(db, classId, true)]);
+    return { items, archived };
+  }, [db, classId]);
   const [subjectChoice, setSubjectChoice] = useState("");
   const [formKey, setFormKey] = useState(0);
 
   if (!classData.data || !grades.data) return <p>{strings.loading}</p>;
-  const { schoolClass, roster, subjects } = classData.data;
+  const { schoolClass, roster, subjects, activeSubjects } = classData.data;
   if (!schoolClass) return <p>{strings.classNotFound}</p>;
-  const subjectId = subjectChoice || subjects[0]?.id || "";
-  const subjectGrades = grades.data.filter((grade) => grade.subjectId === subjectId);
+  const subjectId = subjectChoice || activeSubjects[0]?.id || subjects[0]?.id || "";
+  const subjectGrades = grades.data.items.filter((grade) => grade.subjectId === subjectId);
+  const entries = [...roster, ...grades.data.archived];
 
   return (
     <main className="space-y-6">
@@ -68,16 +73,18 @@ export function GradebookPage() {
               ))}
             </tbody>
           </table>
-          <GradeForm
-            key={`${formKey}-${subjectId}`}
-            subjects={subjects}
-            roster={roster}
-            subjectId={subjectId}
-            onDone={() => {
-              setFormKey((value) => value + 1);
-              grades.reload();
-            }}
-          />
+          {activeSubjects.some((item) => item.id === subjectId) && (
+            <GradeForm
+              key={`${formKey}-${subjectId}`}
+              subjects={subjects}
+              roster={roster}
+              subjectId={subjectId}
+              onDone={() => {
+                setFormKey((value) => value + 1);
+                grades.reload();
+              }}
+            />
+          )}
           {subjectGrades.length > 0 && (
             <section aria-label={t.gradesTitle}>
               <GradeList
@@ -85,7 +92,7 @@ export function GradebookPage() {
                 subjects={subjects}
                 onChanged={grades.reload}
                 studentName={(id) => {
-                  const entry = roster.find((item) => item.enrollment.id === id);
+                  const entry = entries.find((item) => item.enrollment.id === id);
                   return entry ? `${entry.student.lastName} ${entry.student.firstName}` : "?";
                 }}
               />

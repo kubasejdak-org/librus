@@ -16,9 +16,11 @@ import { DayPage } from "./DayPage";
 import { GradebookPage } from "./GradebookPage";
 import { LessonPage } from "./LessonPage";
 import { StudentPage } from "./StudentPage";
+import { RosterPage } from "./RosterPage";
 import { TimetablePage } from "./TimetablePage";
 import { HomePage } from "./HomePage";
 import { SettingsPage } from "./SettingsPage";
+import { ClassSubjectsPage, SubjectsPage } from "./SubjectsPage";
 
 function Layout() {
   const { pathname } = useLocation();
@@ -43,11 +45,14 @@ const router = createHashRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <HomePage /> },
+      { path: "/przedmioty", element: <SubjectsPage /> },
       { path: "/klasy/:classId", element: <ClassPage /> },
+      { path: "/klasy/:classId/przedmioty", element: <ClassSubjectsPage /> },
       { path: "/klasy/:classId/plan", element: <TimetablePage /> },
       { path: "/klasy/:classId/dzien/:date?", element: <DayPage /> },
       { path: "/klasy/:classId/lekcje/:lessonId", element: <LessonPage /> },
       { path: "/klasy/:classId/oceny", element: <GradebookPage /> },
+      { path: "/klasy/:classId/uczniowie", element: <RosterPage /> },
       { path: "/klasy/:classId/uczniowie/:enrollmentId", element: <StudentPage /> },
       { path: "/ustawienia", element: <SettingsPage /> },
       { path: "/ustawienia/kontakty", element: <ContactsPage /> },

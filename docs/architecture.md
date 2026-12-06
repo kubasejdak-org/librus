@@ -41,3 +41,6 @@ import behavior: validate before transactional replacement, require parent PIN a
 reset. Browser storage can be evicted or cleared; request persistent storage where supported and emphasize backups. PINs
 do not protect against browser developer tools or local storage access. GitHub Pages hosting does not receive database
 contents; external mail client handles delivery. No delivery acknowledgement is available from mailto.
+
+See the [decision record](decisions.md) for destructive transaction boundaries, subject migration and the PIN screen
+lifecycle.

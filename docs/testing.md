@@ -35,6 +35,26 @@ self-signed certificate warning. It cannot test installation, offline use or upd
 port 4173 is busy (for example forwarded by an IDE), set `E2E_PORT` to another port. Headless Chromium does not replace
 the physical-device checks below.
 
+## Refinement checks on devices
+
+Use fictional data and record the device, browser, build identifier and observations. Run the layout checks in portrait
+and landscape. Use an installed build for offline and background behavior.
+
+1. In "Klasy", create a class by typing a name and a second one with "Wybierz z siatki". In "Uczniowie", check the
+   suggested register number, change it, then edit, remove and restore the student.
+2. In "Przedmioty", add a subject and assign it to two classes. Unassign it from one, then remove and restore it from
+   the global list. Verify the other assignment returns and that earlier grades and lessons retain the subject name.
+3. In "Ustawienia" → "Wygląd", change both colors. Check the calendar and buttons after reloading.
+4. Configure the user PIN, start editing a form and send the app to the background twice. On each return, use "Podaj
+   kod" to enter the PIN. Test the keypad's erase action, rejection of a wrong code and restoration of the draft.
+5. In a separate test profile, cancel a class deletion, then confirm it. Verify other classes are still present. Cancel
+   a full reset and try an incorrect parent PIN before confirming it with the correct PIN. Verify the initial state.
+
+The [roster](../e2e/roster.spec.ts), [subjects](../e2e/subjects.spec.ts), [settings](../e2e/settings.spec.ts) and
+[unlock](../e2e/lock.spec.ts) scenarios cover the main browser flows. Repository tests cover subject unassignment,
+historical references, schema upgrades and old backup imports. Physical-device acceptance of these refinements remains
+pending.
+
 ## Stage 4 manual acceptance on devices
 
 Use the installed app; record device, browser, PDF viewer, build identifiers and observations.

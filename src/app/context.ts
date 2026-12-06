@@ -6,6 +6,8 @@ export interface AppContextValue {
   db: Db;
   settings: Settings;
   reloadSettings: () => Promise<void>;
+  resetData: (pin: string) => Promise<void>;
+  isLocked: boolean;
   unlock: () => void;
   parentUnlocked: boolean;
   unlockParent: () => void;

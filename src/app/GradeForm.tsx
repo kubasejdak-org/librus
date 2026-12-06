@@ -90,11 +90,13 @@ export function GradeForm({
       {!subjectId && (
         <SelectField id={`grade-subject${suffix}`} label={t.subject} value={subject} onChange={setSubject}>
           <option value="">{t.chooseSubject}</option>
-          {subjects.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
+          {subjects
+            .filter((item) => !item.archivedAt || item.id === editing?.subjectId)
+            .map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
         </SelectField>
       )}
       <TextField id={`grade-date${suffix}`} label={t.date} type="date" value={day} onChange={setDay} />

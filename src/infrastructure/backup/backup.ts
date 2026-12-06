@@ -1,4 +1,5 @@
 import type {
+  CatalogSubject,
   Enrollment,
   SchoolClass,
   SchoolSession,
@@ -21,10 +22,13 @@ import type {
 import { isConductGrade, validateFinalGrade } from "@/features/year/rules";
 import type { FinalConduct, FinalSubjectGrade, PointEntry, PromotionDecision } from "@/features/year/types";
 import type { Db } from "@/infrastructure/database/db";
+import { isThemeColor } from "@/features/school/theme";
+
+import { liftClassSubjects, subjectNameKey } from "@/infrastructure/database/subjectMigration";
 
 export const BACKUP_FORMAT = "librus-backup";
 // Independent of the Dexie schema version. Add a migration step in `migrateToCurrent` when it changes.
-export const BACKUP_FORMAT_VERSION = 4;
+export const BACKUP_FORMAT_VERSION = 5;
 
 export interface BackupData {
   settings: Settings;
@@ -34,6 +38,7 @@ export interface BackupData {
   students: Student[];
   enrollments: Enrollment[];
   subjects: Subject[];
+  subjectCatalog: CatalogSubject[];
   timetableSlots: TimetableSlot[];
   lessons: Lesson[];
   attendance: Attendance[];
@@ -76,6 +81,7 @@ function allTables(db: Db) {
     db.students,
     db.enrollments,
     db.subjects,
+    db.subjectCatalog,
     db.timetableSlots,
     db.lessons,
     db.attendance,
@@ -113,6 +119,7 @@ export async function createBackup(db: Db, buildId: string, now: Date = new Date
         students: await db.students.toArray(),
         enrollments: await db.enrollments.toArray(),
         subjects: await db.subjects.toArray(),
+        subjectCatalog: await db.subjectCatalog.toArray(),
         timetableSlots: await db.timetableSlots.toArray(),
         lessons: await db.lessons.toArray(),
         attendance: await db.attendance.toArray(),
@@ -190,6 +197,21 @@ function migrateToCurrent(envelope: Raw): Raw {
     for (const table of ["finalGrades", "finalConducts", "pointEntries", "promotionDecisions"]) data[table] ??= [];
     version = 4;
   }
+  if (version === 4 && isRecord(data)) {
+    const subjects = records(
+      data.subjects,
+      "subjects",
+      (item) =>
+        isString(item.id) &&
+        isString(item.classId) &&
+        isString(item.name) &&
+        (item.archivedAt === undefined || isNullableString(item.archivedAt)),
+    );
+    const { catalog, assignments } = liftClassSubjects(subjects as unknown as Omit<Subject, "catalogId">[]);
+    data.subjects = assignments;
+    data.subjectCatalog = catalog;
+    version = 5;
+  }
   return { ...envelope, formatVersion: version, data };
 }
 
@@ -213,7 +235,9 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     !checkPin(settings.parentPin) ||
     !isString(settings.activeSessionId) ||
     !isString(settings.activeYearId) ||
-    !isNullableString(settings.lastBackupAt)
+    !isNullableString(settings.lastBackupAt) ||
+    (settings.themeColor !== undefined && !isThemeColor(settings.themeColor)) ||
+    (settings.themeLightColor !== undefined && !isThemeColor(settings.themeLightColor))
   ) {
     fail("Plik kopii zapasowej jest uszkodzony (sekcja „settings”).");
   }
@@ -235,7 +259,24 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     "enrollments",
     (i) => isString(i.id) && isString(i.studentId) && isString(i.classId) && Number.isInteger(i.registerNumber),
   );
-  const subjects = records(data.subjects, "subjects", (i) => isString(i.id) && isString(i.classId) && isString(i.name));
+  const subjects = records(
+    data.subjects,
+    "subjects",
+    (i) =>
+      isString(i.id) &&
+      isString(i.classId) &&
+      isString(i.catalogId) &&
+      isString(i.name) &&
+      isNullableString(i.archivedAt),
+  );
+  const subjectCatalog = records(
+    data.subjectCatalog,
+    "subjectCatalog",
+    (i) => isString(i.id) && isString(i.name) && i.key === subjectNameKey(i.name) && isNullableString(i.archivedAt),
+  );
+  if (new Set(subjectCatalog.map((item) => item.key)).size !== subjectCatalog.length) {
+    fail("Plik kopii zapasowej zawiera powtórzone przedmioty.");
+  }
   const slots = records(
     data.timetableSlots,
     "timetableSlots",
@@ -388,6 +429,7 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     [students, "students"],
     [enrollments, "enrollments"],
     [subjects, "subjects"],
+    [subjectCatalog, "subjectCatalog"],
     [slots, "timetableSlots"],
     [lessons, "lessons"],
     [attendance, "attendance"],
@@ -414,6 +456,7 @@ export function parseBackup(raw: unknown): BackupEnvelope {
   const classIds = ids(classes);
   const studentIds = ids(students);
   const subjectIds = ids(subjects);
+  const catalogIds = ids(subjectCatalog);
   const enrollmentIds = ids(enrollments);
   const lessonIds = ids(lessons);
   const homeworkIds = ids(homework);
@@ -424,7 +467,7 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     years.every((item) => sessionIds.has(item.sessionId as string)) &&
     classes.every((item) => yearIds.has(item.yearId as string)) &&
     enrollments.every((item) => studentIds.has(item.studentId as string) && classIds.has(item.classId as string)) &&
-    subjects.every((item) => classIds.has(item.classId as string)) &&
+    subjects.every((item) => classIds.has(item.classId as string) && catalogIds.has(item.catalogId as string)) &&
     slots.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
     lessons.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
     attendance.every(
@@ -467,6 +510,7 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       students: students as unknown as Student[],
       enrollments: enrollments as unknown as Enrollment[],
       subjects: subjects as unknown as Subject[],
+      subjectCatalog: subjectCatalog as unknown as CatalogSubject[],
       timetableSlots: slots as unknown as TimetableSlot[],
       lessons: lessons as unknown as Lesson[],
       attendance: attendance as unknown as Attendance[],
@@ -509,6 +553,7 @@ export async function restoreBackup(db: Db, envelope: BackupEnvelope): Promise<v
     await db.classes.bulkAdd(data.classes);
     await db.students.bulkAdd(data.students);
     await db.enrollments.bulkAdd(data.enrollments);
+    await db.subjectCatalog.bulkAdd(data.subjectCatalog);
     await db.subjects.bulkAdd(data.subjects);
     await db.timetableSlots.bulkAdd(data.timetableSlots);
     await db.lessons.bulkAdd(data.lessons);

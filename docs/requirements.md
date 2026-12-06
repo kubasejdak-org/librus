@@ -11,12 +11,17 @@ there is no simulated clock.
 ### 1. School and students
 
 - [ ] **1.1**: The user can create multiple classes with arbitrary names (e.g. 1A, 4B).
-- [ ] **1.2**: The user can add students with register number, surname and first name, and the roster shows these
-      together with the class.
+    - The class creation form supports typing a name or selecting both a number from 1 to 9 and a letter from A to I.
+- [ ] **1.2**: The user can add and edit students with register number, surname and first name. The roster displays
+      these details in class context.
+    - The add form proposes the lowest available register number in the class. The user can change it.
     - Student photographs are not supported.
-- [ ] **1.3**: Each class has its own subjects, school hours and timetable, with different lessons per weekday.
+- [ ] **1.3**: Users manage one global subject catalogue and choose which subjects are assigned to each class. Each
+      class has its own school hours and timetable, with different lessons per weekday.
 - [ ] **1.4**: Student details aggregate grades across subjects, attendance, lateness, remarks and praise, including
       counts.
+- [ ] **1.5**: The user can permanently delete a class and its associated records after confirmation.
+    - Student identities and records associated with other classes or years are preserved.
 
 ### 2. Lessons and attendance
 
@@ -98,7 +103,10 @@ there is no simulated clock.
 
 ### 8. Archive and reset
 
-- [ ] **8.1**: The user can archive and restore students, classes and subjects without losing historical records.
+- [ ] **8.1**: The user can archive and restore students and subjects without losing historical records.
+    - Archiving a student removes the enrollment from the active class roster.
+    - Removing a subject globally hides it from new selections in all classes. Restoring it restores saved assignments.
+      A subject can also be unassigned from one class independently.
 - [ ] **8.2**: The user can permanently delete individual grades, remarks and praise.
     - No audit trail is required.
 - [ ] **8.3**: The application provides five reset levels:
@@ -106,20 +114,25 @@ there is no simulated clock.
     - reset class entries while retaining students, subjects and timetable,
     - start a new school year and archive the previous year,
     - start a new play session and archive the previous school,
-    - full app reset, which permanently deletes all data and settings.
-- [ ] **8.4**: The first four reset levels require simple confirmation; full reset requires the parent PIN.
+    - full app reset, which permanently deletes all local school data and settings, including both PINs, and returns the
+      app to its initial state.
+- [ ] **8.4**: The first four reset levels require simple confirmation. Full reset requires a configured parent PIN and
+      re-entry of that PIN at confirmation.
     - Open: the exact scope of dependent records for student and class resets must be defined before implementation.
 
 ### 9. Access and backups
 
 - [ ] **9.1**: The user can set and change a local four-digit user PIN.
-    - Open: initial PIN setup and recovery are not yet defined.
+    - With a user PIN set, the app requests it at launch and when the user returns after the app goes to the background.
+      After unlocking a backgrounded page, the user returns to the same screen with unsaved form input intact.
+    - The code can be entered using an on-screen numeric keypad or a physical keyboard.
+    - The user PIN is optional on first launch. A forgotten PIN cannot be recovered.
 - [ ] **9.2**: A separate parent PIN protects administrative settings, permitted email addresses, backup import and full
       reset.
 - [ ] **9.3**: The user can manually export and import complete versioned JSON backups.
     - The application shows the last backup date.
     - The application reminds the user periodically to back up (seven days proposed).
-- [ ] **9.4**: The application starts with an empty database on first launch.
+- [ ] **9.4**: The application starts with no classes or students on first launch.
     - A sample data generator is available for development only.
 
 ## Non-Functional Requirements
@@ -128,8 +141,8 @@ there is no simulated clock.
 
 - [ ] **1.1**: The application is tablet-first, works in portrait and landscape, and is responsive on phones and desktop
       browsers.
-    - Open: exact class landing navigation is not yet defined.
-- [ ] **1.2**: The user interface is Polish-only with a light theme.
+    - The class overview provides a roster and a separate entry point for managing students and subjects.
+- [ ] **1.2**: The user interface is Polish-only with a light theme and two independently configurable accent colors.
 - [ ] **1.3**: The application uses an original app icon.
 
 ### 2. Offline and updates

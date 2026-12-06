@@ -4,14 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, openDb, type Db } from "./db";
 import {
   addStudent,
-  addSubject,
   createClass,
   DomainError,
   ensureInitialData,
   listClasses,
   listRoster,
-  listSubjects,
-  renameSubject,
+  setEnrollmentArchived,
+  suggestRegisterNumber,
   updateStudent,
 } from "./schoolRepository";
 
@@ -65,6 +64,20 @@ describe("classes, students and subjects", () => {
     expect(await db.students.count()).toBe(3);
   });
 
+  it("suggests the first unused active register number in the selected class", async () => {
+    const { activeYearId } = await ensureInitialData(db);
+    const schoolClass = await createClass(db, activeYearId, "1A");
+    expect(await suggestRegisterNumber(db, schoolClass.id)).toBe(1);
+    const input = { registerNumber: 1, lastName: "Testowy", firstName: "Jan" };
+    await addStudent(db, schoolClass.id, input);
+    await addStudent(db, schoolClass.id, { ...input, registerNumber: 3 });
+    expect(await suggestRegisterNumber(db, schoolClass.id)).toBe(2);
+    const { enrollment } = await addStudent(db, schoolClass.id, { ...input, registerNumber: 2 });
+    expect(await suggestRegisterNumber(db, schoolClass.id)).toBe(4);
+    await setEnrollmentArchived(db, enrollment.id, true);
+    expect(await suggestRegisterNumber(db, schoolClass.id)).toBe(2);
+  });
+
   it("edits a student, allowing the student's own register number", async () => {
     const { activeYearId } = await ensureInitialData(db);
     const schoolClass = await createClass(db, activeYearId, "1A");
@@ -78,18 +91,31 @@ describe("classes, students and subjects", () => {
     expect((await listRoster(db, schoolClass.id))[0].student.lastName).toBe("Nowe");
   });
 
-  it("enforces unique subject names per class on add and rename", async () => {
+  it("archives the enrollment and keeps student identity and diary records for restoration", async () => {
     const { activeYearId } = await ensureInitialData(db);
-    const a = await createClass(db, activeYearId, "1A");
-    const b = await createClass(db, activeYearId, "1B");
-    const math = await addSubject(db, a.id, "Matematyka");
-    await addSubject(db, a.id, "Plastyka");
-    await addSubject(db, b.id, "Matematyka");
+    const schoolClass = await createClass(db, activeYearId, "1A");
+    const input = { registerNumber: 1, lastName: "Przykładowa", firstName: "Anna" };
+    const { enrollment, student } = await addStudent(db, schoolClass.id, input);
+    const behavior = {
+      id: "praise",
+      enrollmentId: enrollment.id,
+      date: "2026-09-10",
+      kind: "praise",
+      text: "Test",
+    } as const;
+    await db.behaviorEntries.add(behavior);
 
-    await expect(addSubject(db, a.id, "matematyka")).rejects.toBeInstanceOf(DomainError);
-    await expect(renameSubject(db, math.id, "Plastyka")).rejects.toBeInstanceOf(DomainError);
-    await renameSubject(db, math.id, "Matma");
-    expect((await listSubjects(db, a.id)).map((item) => item.name)).toEqual(["Matma", "Plastyka"]);
+    await setEnrollmentArchived(db, enrollment.id, true);
+    expect(await listRoster(db, schoolClass.id)).toEqual([]);
+    expect((await listRoster(db, schoolClass.id, true))[0].student).toEqual(student);
+    expect(await db.behaviorEntries.get(behavior.id)).toEqual(behavior);
+    await expect(updateStudent(db, enrollment.id, input)).rejects.toBeInstanceOf(DomainError);
+
+    const replacement = await addStudent(db, schoolClass.id, { ...input, lastName: "Testowa" });
+    await expect(setEnrollmentArchived(db, enrollment.id, false)).rejects.toBeInstanceOf(DomainError);
+    await setEnrollmentArchived(db, replacement.enrollment.id, true);
+    await setEnrollmentArchived(db, enrollment.id, false);
+    expect(await listRoster(db, schoolClass.id)).toEqual([{ enrollment, student }]);
   });
 });
 
