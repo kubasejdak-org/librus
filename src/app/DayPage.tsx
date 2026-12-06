@@ -16,6 +16,7 @@ import {
 } from "@/infrastructure/database/diaryRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
 import { strings } from "@/shared/strings";
+import { listRoster } from "@/infrastructure/database/schoolRepository";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
 import { useClassData } from "./useClassData";
@@ -87,7 +88,7 @@ export function DayPage() {
   const classData = useClassData(classId);
   const day = useLoad(async () => {
     const lessons = await listLessons(db, classId, date);
-    const [slots, attendance, grades, behavior] = await Promise.all([
+    const [slots, attendance, grades, behavior, archived] = await Promise.all([
       listSlots(db, classId),
       listAttendanceForLessons(
         db,
@@ -95,23 +96,26 @@ export function DayPage() {
       ),
       listClassGradesForDate(db, classId, date),
       listClassBehaviorForDate(db, classId, date),
+      listRoster(db, classId, true),
     ]);
-    return { lessons, slots, attendance, grades, behavior };
+    return { lessons, slots, attendance, grades, behavior, archived };
   }, [db, classId, date]);
   const [error, setError] = useState<string | null>(null);
 
   if (!classData.data || !day.data) return <p>{strings.loading}</p>;
-  const { schoolClass, roster, subjects } = classData.data;
+  const { schoolClass, roster, subjects, activeSubjects } = classData.data;
   if (!schoolClass) return <p>{strings.classNotFound}</p>;
-  const { lessons, slots, attendance, grades, behavior } = day.data;
+  const { lessons, slots, attendance, grades, behavior, archived } = day.data;
+  const entries = [...roster, ...archived];
 
   const subjectName = (id: string) => subjects.find((item) => item.id === id)?.name ?? "?";
   const studentName = (enrollmentId: string) => {
-    const entry = roster.find((item) => item.enrollment.id === enrollmentId);
+    const entry = entries.find((item) => item.enrollment.id === enrollmentId);
     return entry ? `${entry.student.lastName} ${entry.student.firstName}` : "?";
   };
   const go = (next: string) => navigate(`/klasy/${classId}/dzien/${next}`);
-  const daySlots = slots.filter((slot) => slot.weekday === weekdayOf(date));
+  const activeIds = new Set(activeSubjects.map((subject) => subject.id));
+  const daySlots = slots.filter((slot) => slot.weekday === weekdayOf(date) && activeIds.has(slot.subjectId));
   const gradesBySubject = groupBy(grades, (grade) => grade.subjectId);
 
   const startFromSlot = async (slotId: string) => {
@@ -190,6 +194,8 @@ export function DayPage() {
             {lessons.map((lesson) => {
               const marks = attendance.filter((item) => item.lessonId === lesson.id);
               const counts = countAttendance(marks.map((item) => item.status));
+              const markedIds = new Set(marks.map((item) => item.enrollmentId));
+              const unmarked = roster.filter((entry) => !markedIds.has(entry.enrollment.id)).length;
               return (
                 <li key={lesson.id} className="space-y-1 rounded-2xl border-2 border-black p-3 text-lg">
                   <p className="font-bold">
@@ -199,7 +205,7 @@ export function DayPage() {
                   <p>
                     {t.attendanceStatus.present}: {counts.present}, {t.attendanceStatus.absent}: {counts.absent},{" "}
                     {t.attendanceStatus.late}: {counts.late}, {t.attendanceStatus.excused}: {counts.excused},{" "}
-                    {t.unmarked}: {roster.length - marks.length}
+                    {t.unmarked}: {unmarked}
                   </p>
                   <Link
                     className="inline-flex min-h-12 items-center underline"
@@ -227,8 +233,8 @@ export function DayPage() {
             ))}
           </ul>
         )}
-        {subjects.length > 0 && (
-          <FreeLessonForm classId={classId} date={date} subjects={subjects} onDone={day.reload} />
+        {activeSubjects.length > 0 && (
+          <FreeLessonForm classId={classId} date={date} subjects={activeSubjects} onDone={day.reload} />
         )}
       </section>
 

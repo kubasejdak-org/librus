@@ -13,12 +13,9 @@ import type {
 import type { Db } from "./db";
 import { DomainError } from "./schoolRepository";
 
-const newId = () => crypto.randomUUID();
+import { requireSubjectInClass } from "./subjectRepository";
 
-async function requireSubjectInClass(db: Db, subjectId: string, classId: string) {
-  const subject = await db.subjects.get(subjectId);
-  if (!subject || subject.classId !== classId) throw new DomainError("Wybrany przedmiot nie należy do tej klasy.");
-}
+const newId = () => crypto.randomUUID();
 
 async function requireEnrollment(db: Db, enrollmentId: string) {
   const enrollment = await db.enrollments.get(enrollmentId);
@@ -40,14 +37,14 @@ export async function listSlots(db: Db, classId: string): Promise<TimetableSlot[
   return slots.sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
 }
 
-async function checkSlot(db: Db, classId: string, input: SlotInput, exceptId?: string) {
+async function checkSlot(db: Db, classId: string, input: SlotInput, previous?: TimetableSlot) {
   const times = validateTimes(input.startTime, input.endTime);
   if (!times.ok) throw new DomainError(times.error);
-  await requireSubjectInClass(db, input.subjectId, classId);
+  await requireSubjectInClass(db, input.subjectId, classId, previous?.subjectId);
   const slots = await db.timetableSlots.where("classId").equals(classId).toArray();
   const clash = slots.some(
     (slot) =>
-      slot.id !== exceptId &&
+      slot.id !== previous?.id &&
       slot.weekday === input.weekday &&
       timesOverlap(slot.startTime, slot.endTime, input.startTime, input.endTime),
   );
@@ -55,7 +52,7 @@ async function checkSlot(db: Db, classId: string, input: SlotInput, exceptId?: s
 }
 
 export async function addSlot(db: Db, classId: string, input: SlotInput): Promise<TimetableSlot> {
-  return db.transaction("rw", [db.timetableSlots, db.subjects], async () => {
+  return db.transaction("rw", [db.timetableSlots, db.subjects, db.subjectCatalog], async () => {
     await checkSlot(db, classId, input);
     const slot: TimetableSlot = { id: newId(), classId, ...input };
     await db.timetableSlots.add(slot);
@@ -64,10 +61,10 @@ export async function addSlot(db: Db, classId: string, input: SlotInput): Promis
 }
 
 export async function updateSlot(db: Db, slotId: string, input: SlotInput): Promise<void> {
-  await db.transaction("rw", [db.timetableSlots, db.subjects], async () => {
+  await db.transaction("rw", [db.timetableSlots, db.subjects, db.subjectCatalog], async () => {
     const slot = await db.timetableSlots.get(slotId);
     if (!slot) throw new DomainError("Nie znaleziono lekcji w planie.");
-    await checkSlot(db, slot.classId, input, slotId);
+    await checkSlot(db, slot.classId, input, slot);
     await db.timetableSlots.update(slotId, input);
   });
 }
@@ -101,7 +98,7 @@ export async function createLesson(
   input: LessonInput,
   slotId: string | null = null,
 ): Promise<Lesson> {
-  return db.transaction("rw", [db.lessons, db.subjects], async () => {
+  return db.transaction("rw", [db.lessons, db.subjects, db.subjectCatalog], async () => {
     const times = validateTimes(input.startTime, input.endTime);
     if (!times.ok) throw new DomainError(times.error);
     await requireSubjectInClass(db, input.subjectId, classId);
@@ -112,12 +109,12 @@ export async function createLesson(
 }
 
 export async function updateLesson(db: Db, lessonId: string, input: LessonInput): Promise<void> {
-  await db.transaction("rw", [db.lessons, db.subjects], async () => {
+  await db.transaction("rw", [db.lessons, db.subjects, db.subjectCatalog], async () => {
     const lesson = await db.lessons.get(lessonId);
     if (!lesson) throw new DomainError("Nie znaleziono lekcji.");
     const times = validateTimes(input.startTime, input.endTime);
     if (!times.ok) throw new DomainError(times.error);
-    await requireSubjectInClass(db, input.subjectId, lesson.classId);
+    await requireSubjectInClass(db, input.subjectId, lesson.classId, lesson.subjectId);
     await db.lessons.update(lessonId, { ...input, topic: input.topic.trim() });
   });
 }
@@ -190,11 +187,11 @@ export interface GradeInput {
   notifyParents: boolean;
 }
 
-async function checkGrade(db: Db, enrollmentId: string, input: GradeInput) {
+async function checkGrade(db: Db, enrollmentId: string, input: GradeInput, previousSubject?: string) {
   const valid = validateGrade(input.value, input.modifier);
   if (!valid.ok) throw new DomainError(valid.error);
   const enrollment = await requireEnrollment(db, enrollmentId);
-  await requireSubjectInClass(db, input.subjectId, enrollment.classId);
+  await requireSubjectInClass(db, input.subjectId, enrollment.classId, previousSubject);
   if (input.lessonId) {
     const lesson = await db.lessons.get(input.lessonId);
     if (!lesson || lesson.classId !== enrollment.classId)
@@ -203,7 +200,7 @@ async function checkGrade(db: Db, enrollmentId: string, input: GradeInput) {
 }
 
 export async function addGrade(db: Db, enrollmentId: string, input: GradeInput): Promise<Grade> {
-  return db.transaction("rw", [db.grades, db.enrollments, db.subjects, db.lessons], async () => {
+  return db.transaction("rw", [db.grades, db.enrollments, db.subjects, db.subjectCatalog, db.lessons], async () => {
     await checkGrade(db, enrollmentId, input);
     const grade: Grade = {
       id: newId(),
@@ -218,10 +215,10 @@ export async function addGrade(db: Db, enrollmentId: string, input: GradeInput):
 }
 
 export async function updateGrade(db: Db, gradeId: string, input: GradeInput): Promise<void> {
-  await db.transaction("rw", [db.grades, db.enrollments, db.subjects, db.lessons], async () => {
+  await db.transaction("rw", [db.grades, db.enrollments, db.subjects, db.subjectCatalog, db.lessons], async () => {
     const grade = await db.grades.get(gradeId);
     if (!grade) throw new DomainError("Nie znaleziono oceny.");
-    await checkGrade(db, grade.enrollmentId, input);
+    await checkGrade(db, grade.enrollmentId, input, grade.subjectId);
     await db.grades.update(gradeId, { ...input, reason: input.reason.trim(), description: input.description.trim() });
   });
 }
@@ -258,10 +255,12 @@ function checkBehavior(input: BehaviorInput) {
 
 export async function addBehavior(db: Db, enrollmentId: string, input: BehaviorInput): Promise<BehaviorEntry> {
   checkBehavior(input);
-  await requireEnrollment(db, enrollmentId);
-  const entry: BehaviorEntry = { id: newId(), enrollmentId, ...input, text: input.text.trim() };
-  await db.behaviorEntries.add(entry);
-  return entry;
+  return db.transaction("rw", [db.behaviorEntries, db.enrollments], async () => {
+    await requireEnrollment(db, enrollmentId);
+    const entry: BehaviorEntry = { id: newId(), enrollmentId, ...input, text: input.text.trim() };
+    await db.behaviorEntries.add(entry);
+    return entry;
+  });
 }
 
 export async function updateBehavior(db: Db, id: string, input: BehaviorInput): Promise<void> {

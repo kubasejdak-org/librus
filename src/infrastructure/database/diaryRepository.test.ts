@@ -1,3 +1,4 @@
+import { addSubject } from "./subjectFixtures";
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -20,7 +21,7 @@ import {
   updateGrade,
   updateSlot,
 } from "./diaryRepository";
-import { addStudent, addSubject, createClass, DomainError, ensureInitialData } from "./schoolRepository";
+import { addStudent, createClass, DomainError, ensureInitialData } from "./schoolRepository";
 
 let db: Db;
 let name: string;
@@ -212,6 +213,10 @@ describe("schema upgrade", () => {
       subjects: "id, classId",
     });
     await old.table("classes").add({ id: "c1", yearId: "y1", name: "1A", archivedAt: null });
+    await old.table("subjects").bulkAdd([
+      { id: "s1", classId: "c1", name: "Matematyka", archivedAt: null },
+      { id: "s2", classId: "c2", name: "matematyka", archivedAt: null },
+    ]);
     old.close();
 
     const result = await openDb(name);
@@ -220,5 +225,9 @@ describe("schema upgrade", () => {
 
     expect(await db.classes.get("c1")).toMatchObject({ name: "1A" });
     expect(await db.lessons.count()).toBe(0);
+    expect(await db.subjectCatalog.toArray()).toEqual([
+      { id: "s1", name: "Matematyka", key: "matematyka", archivedAt: null },
+    ]);
+    expect(await db.subjects.get("s2")).toMatchObject({ catalogId: "s1", classId: "c2" });
   });
 });

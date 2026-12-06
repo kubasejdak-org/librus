@@ -1,17 +1,10 @@
+import { addSubject } from "./subjectFixtures";
+import { listSubjects } from "./subjectRepository";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "./db";
 import { addGrade, addSlot, createLesson, setAttendance } from "./diaryRepository";
-import {
-  addStudent,
-  addSubject,
-  createClass,
-  DomainError,
-  ensureInitialData,
-  listClasses,
-  listRoster,
-  listSubjects,
-} from "./schoolRepository";
+import { addStudent, createClass, DomainError, ensureInitialData, listClasses, listRoster } from "./schoolRepository";
 import {
   addPoints,
   deletePoints,

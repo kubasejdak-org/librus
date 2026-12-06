@@ -62,7 +62,7 @@ export function MessagePage() {
   useUnsavedForm(subjectEdit !== null || bodyEdit !== null);
 
   if (!classData.data || !context.data) return <p>{strings.loading}</p>;
-  const { schoolClass, subjects } = classData.data;
+  const { schoolClass, subjects, activeSubjects } = classData.data;
   if (!schoolClass) return <p>{strings.classNotFound}</p>;
   const subjectName = (id: string) => subjects.find((item) => item.id === id)?.name ?? "?";
 
@@ -196,7 +196,7 @@ export function MessagePage() {
           }}
         >
           <option value="">{t.noSupplySubject}</option>
-          {subjects.map((item) => (
+          {activeSubjects.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>

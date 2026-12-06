@@ -112,6 +112,7 @@ function StudentYear({
   const name = `${entry.student.lastName} ${entry.student.firstName}`;
   const gradeOf = (subjectId: string) =>
     data.grades.find((item) => item.enrollmentId === id && item.subjectId === subjectId)?.value;
+  const certificateSubjects = subjects.filter((subject) => !subject.archivedAt || gradeOf(subject.id) !== undefined);
   const conduct = data.conducts.find((item) => item.enrollmentId === id)?.conduct ?? "";
   const decision = data.promotions.find((item) => item.enrollmentId === id)?.decision ?? "";
 
@@ -132,7 +133,7 @@ function StudentYear({
           schoolName: data.schoolName,
           yearLabel: data.yearLabel,
           className,
-          grades: subjects.map((subject) => ({ subject: subject.name, value: gradeOf(subject.id) ?? null })),
+          grades: certificateSubjects.map((subject) => ({ subject: subject.name, value: gradeOf(subject.id) ?? null })),
           conduct: conduct || null,
           points: totalPoints(data.points.filter((item) => item.enrollmentId === id)),
         }),
@@ -147,7 +148,7 @@ function StudentYear({
       </h3>
       <fieldset className="space-y-2">
         <legend className="text-lg font-semibold">{t.finalGrades}</legend>
-        {subjects.map((subject) => (
+        {certificateSubjects.map((subject) => (
           <SelectField
             key={subject.id}
             id={`final-${id}-${subject.id}`}

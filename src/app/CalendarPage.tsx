@@ -4,7 +4,8 @@ import { Icon } from "@/components/ui/icons";
 import { DeleteButton, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { formatDatePl, toDateString } from "@/features/diary/dates";
 import type { CalendarEvent } from "@/features/organization/types";
-import { listSubjects, listClasses } from "@/infrastructure/database/schoolRepository";
+import { listClasses } from "@/infrastructure/database/schoolRepository";
+import { listSubjects } from "@/infrastructure/database/subjectRepository";
 import {
   addEvent,
   deleteEvent,
@@ -17,9 +18,6 @@ import { strings } from "@/shared/strings";
 import { useApp } from "./context";
 import { useUnsavedForm } from "./pwa/useUnsavedForm";
 import { describeError, useLoad } from "./useLoad";
-
-// The calendar uses the pink accent from the UI design; selection colour is proposed there.
-const PINK = "text-[#C04485]";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -54,7 +52,7 @@ function EventForm({
 
   const suffix = editing ? `-${editing.id}` : "";
   return (
-    <form className="space-y-3 rounded-md border-2 border-[#C04485] p-4" onSubmit={onSubmit}>
+    <form className="space-y-3 rounded-md border border-theme-line p-4" onSubmit={onSubmit}>
       <TextField id={`event-name${suffix}`} label={t.eventName} value={name} onChange={setName} />
       <TextField id={`event-date${suffix}`} label={t.eventDate} type="date" value={day} onChange={setDay} />
       <TextAreaField
@@ -65,9 +63,7 @@ function EventForm({
       />
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" className="bg-[#C04485] text-white">
-          {editing ? t.saveEvent : t.addEvent}
-        </Button>
+        <Button type="submit">{editing ? t.saveEvent : t.addEvent}</Button>
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
             {strings.cancel}
@@ -97,7 +93,7 @@ export function CalendarPage() {
         db,
         classes.map((item) => item.id),
       ),
-      Promise.all(classes.map((item) => listSubjects(db, item.id))),
+      Promise.all(classes.map((item) => listSubjects(db, item.id, true))),
     ]);
     return {
       classes,
@@ -133,11 +129,11 @@ export function CalendarPage() {
 
   return (
     <main className="space-y-6">
-      <h2 className={`text-2xl font-bold ${PINK}`}>{t.calendarTitle}</h2>
+      <h2 className="text-2xl font-bold text-theme-ink">{t.calendarTitle}</h2>
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="outline"
-          className="min-h-16 flex-col gap-0 border-[#C04485] px-1 py-1 text-base text-[#C04485]"
+          className="min-h-16 flex-col gap-0 px-1 py-1 text-base"
           aria-label={t.previousMonth}
           onClick={() => move(-1)}
         >
@@ -146,7 +142,7 @@ export function CalendarPage() {
         </Button>
         <Button
           variant="outline"
-          className="min-h-16 flex-col gap-0 border-[#C04485] px-1 py-1 text-base text-[#C04485]"
+          className="min-h-16 flex-col gap-0 px-1 py-1 text-base"
           aria-label={t.nextMonth}
           onClick={() => move(1)}
         >
@@ -184,7 +180,7 @@ export function CalendarPage() {
         <thead>
           <tr>
             {t.weekdaysShort.map((name) => (
-              <th key={name} scope="col" className={PINK}>
+              <th key={name} scope="col" className="text-theme-ink">
                 {name}
               </th>
             ))}
@@ -205,7 +201,7 @@ export function CalendarPage() {
                       type="button"
                       aria-pressed={isSelected}
                       aria-label={`${formatDatePl(date)}${count ? `, ${t.entries}: ${count}` : ""}`}
-                      className={`min-h-12 w-full rounded-md text-xl ${PINK} ${isSelected ? "bg-[#FCE0EF] font-bold" : ""} ${date === today ? "underline" : ""}`}
+                      className={`min-h-12 w-full rounded-md border text-xl ${isSelected ? "border-theme-line bg-primary font-bold text-on-primary" : "border-transparent text-theme-ink hover:bg-theme-soft hover:text-on-theme-soft"} ${date === today ? "underline" : ""}`}
                       onClick={() => setSelected(date)}
                     >
                       {day}
@@ -220,13 +216,13 @@ export function CalendarPage() {
       </table>
 
       <section className="space-y-3" aria-labelledby="day-entries">
-        <h3 id="day-entries" className={`text-xl font-bold ${PINK}`}>
+        <h3 id="day-entries" className="text-xl font-bold text-theme-ink">
           {formatDatePl(selected)}
         </h3>
         {dayEvents.length === 0 && dayAssessments.length === 0 && <p>{t.noEntries}</p>}
         <ul className="space-y-2 text-lg" data-testid="day-entries">
           {dayAssessments.map((item) => (
-            <li key={item.id} className={PINK}>
+            <li key={item.id} className="text-theme-ink">
               {item.kind === "test" ? t.test : t.quiz}: {className(item.classId)}, {subjectName(item.subjectId)}
               {item.studyTopics && ` – ${item.studyTopics}`}
             </li>
@@ -246,7 +242,7 @@ export function CalendarPage() {
               </li>
             ) : (
               <li key={event.id} className="flex flex-wrap items-center gap-3">
-                <span className={PINK}>
+                <span className="text-theme-ink">
                   <strong>{event.name}</strong>
                   {event.description && ` – ${event.description}`}
                 </span>

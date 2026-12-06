@@ -55,11 +55,13 @@ function LessonDetails({ lesson, subjects, onSaved }: { lesson: Lesson; subjects
   return (
     <form className="space-y-3" onSubmit={onSubmit}>
       <SelectField id="lesson-subject" label={t.subject} value={subjectId} onChange={setSubjectId}>
-        {subjects.map((subject) => (
-          <option key={subject.id} value={subject.id}>
-            {subject.name}
-          </option>
-        ))}
+        {subjects
+          .filter((subject) => !subject.archivedAt || subject.id === lesson.subjectId)
+          .map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.name}
+            </option>
+          ))}
       </SelectField>
       <TextField id="lesson-start" label={t.startTime} value={startTime} onChange={setStartTime} />
       <TextField id="lesson-end" label={t.endTime} value={endTime} onChange={setEndTime} />
@@ -135,7 +137,8 @@ export function LessonPage() {
   const [gradeKey, setGradeKey] = useState(0);
 
   if (!classData.data || !lessonData.data) return <p>{strings.loading}</p>;
-  const { roster, subjects } = classData.data;
+  const { schoolClass, roster, subjects } = classData.data;
+  if (!schoolClass) return <p>{strings.classNotFound}</p>;
   const { lesson, attendance } = lessonData.data;
   if (!lesson || lesson.classId !== classId) return <p>{t.lessonNotFound}</p>;
 
@@ -182,20 +185,22 @@ export function LessonPage() {
         </ul>
       </section>
 
-      <section className="space-y-3" aria-labelledby="lesson-grades">
-        <h3 id="lesson-grades" className="text-xl font-bold">
-          {t.addGrade}
-        </h3>
-        <GradeForm
-          key={gradeKey}
-          subjects={subjects}
-          roster={roster}
-          subjectId={lesson.subjectId}
-          lessonId={lesson.id}
-          date={lesson.date}
-          onDone={() => setGradeKey((value) => value + 1)}
-        />
-      </section>
+      {subject && !subject.archivedAt && (
+        <section className="space-y-3" aria-labelledby="lesson-grades">
+          <h3 id="lesson-grades" className="text-xl font-bold">
+            {t.addGrade}
+          </h3>
+          <GradeForm
+            key={gradeKey}
+            subjects={subjects}
+            roster={roster}
+            subjectId={lesson.subjectId}
+            lessonId={lesson.id}
+            date={lesson.date}
+            onDone={() => setGradeKey((value) => value + 1)}
+          />
+        </section>
+      )}
 
       <DeleteButton
         label={t.deleteLesson}

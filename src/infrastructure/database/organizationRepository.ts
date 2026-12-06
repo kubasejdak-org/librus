@@ -11,17 +11,14 @@ import type {
 } from "@/features/organization/types";
 import { isValidDateString } from "@/features/diary/dates";
 import type { Db } from "./db";
-import { DomainError } from "./schoolRepository";
+import { DomainError, getClass } from "./schoolRepository";
+
+import { requireSubjectInClass } from "./subjectRepository";
 
 const newId = () => crypto.randomUUID();
 
 function requireDate(date: string) {
   if (!isValidDateString(date)) throw new DomainError("Podaj poprawną datę.");
-}
-
-async function requireSubjectInClass(db: Db, subjectId: string, classId: string) {
-  const subject = await db.subjects.get(subjectId);
-  if (!subject || subject.classId !== classId) throw new DomainError("Wybrany przedmiot nie należy do tej klasy.");
 }
 
 // Homework
@@ -33,10 +30,10 @@ export interface HomeworkInput {
   notifyParents: boolean;
 }
 
-async function checkHomework(db: Db, classId: string, input: HomeworkInput) {
+async function checkHomework(db: Db, classId: string, input: HomeworkInput, previousSubject?: string) {
   if (!input.description.trim()) throw new DomainError("Wpisz opis pracy domowej.");
   requireDate(input.dueDate);
-  await requireSubjectInClass(db, input.subjectId, classId);
+  await requireSubjectInClass(db, input.subjectId, classId, previousSubject);
 }
 
 export async function listHomework(db: Db, classId: string): Promise<Homework[]> {
@@ -45,7 +42,7 @@ export async function listHomework(db: Db, classId: string): Promise<Homework[]>
 }
 
 export async function addHomework(db: Db, classId: string, input: HomeworkInput): Promise<Homework> {
-  return db.transaction("rw", [db.homework, db.subjects], async () => {
+  return db.transaction("rw", [db.homework, db.subjects, db.subjectCatalog], async () => {
     await checkHomework(db, classId, input);
     const item: Homework = { id: newId(), classId, ...input, description: input.description.trim() };
     await db.homework.add(item);
@@ -54,10 +51,10 @@ export async function addHomework(db: Db, classId: string, input: HomeworkInput)
 }
 
 export async function updateHomework(db: Db, id: string, input: HomeworkInput): Promise<void> {
-  await db.transaction("rw", [db.homework, db.subjects], async () => {
+  await db.transaction("rw", [db.homework, db.subjects, db.subjectCatalog], async () => {
     const item = await db.homework.get(id);
     if (!item) throw new DomainError("Nie znaleziono pracy domowej.");
-    await checkHomework(db, item.classId, input);
+    await checkHomework(db, item.classId, input, item.subjectId);
     await db.homework.update(id, { ...input, description: input.description.trim() });
   });
 }
@@ -99,9 +96,9 @@ export interface AssessmentInput {
   notifyParents: boolean;
 }
 
-async function checkAssessment(db: Db, classId: string, input: AssessmentInput) {
+async function checkAssessment(db: Db, classId: string, input: AssessmentInput, previousSubject?: string) {
   requireDate(input.date);
-  await requireSubjectInClass(db, input.subjectId, classId);
+  await requireSubjectInClass(db, input.subjectId, classId, previousSubject);
 }
 
 export async function listAssessments(db: Db, classId: string): Promise<Assessment[]> {
@@ -114,7 +111,7 @@ export async function listAssessmentsForClasses(db: Db, classIds: string[]): Pro
 }
 
 export async function addAssessment(db: Db, classId: string, input: AssessmentInput): Promise<Assessment> {
-  return db.transaction("rw", [db.assessments, db.subjects], async () => {
+  return db.transaction("rw", [db.assessments, db.subjects, db.subjectCatalog], async () => {
     await checkAssessment(db, classId, input);
     const item: Assessment = { id: newId(), classId, ...input, studyTopics: input.studyTopics.trim() };
     await db.assessments.add(item);
@@ -123,10 +120,10 @@ export async function addAssessment(db: Db, classId: string, input: AssessmentIn
 }
 
 export async function updateAssessment(db: Db, id: string, input: AssessmentInput): Promise<void> {
-  await db.transaction("rw", [db.assessments, db.subjects], async () => {
+  await db.transaction("rw", [db.assessments, db.subjects, db.subjectCatalog], async () => {
     const item = await db.assessments.get(id);
     if (!item) throw new DomainError("Nie znaleziono zapowiedzi.");
-    await checkAssessment(db, item.classId, input);
+    await checkAssessment(db, item.classId, input, item.subjectId);
     await db.assessments.update(id, { ...input, studyTopics: input.studyTopics.trim() });
   });
 }
@@ -155,15 +152,18 @@ export async function listEventsInRange(db: Db, sessionId: string, from: string,
 
 export async function addEvent(db: Db, sessionId: string, input: EventInput): Promise<CalendarEvent> {
   checkEvent(input);
-  const event: CalendarEvent = {
-    id: newId(),
-    sessionId,
-    ...input,
-    name: input.name.trim(),
-    description: input.description.trim(),
-  };
-  await db.calendarEvents.add(event);
-  return event;
+  return db.transaction("rw", [db.sessions, db.calendarEvents], async () => {
+    if (!(await db.sessions.get(sessionId))) throw new DomainError("Nie znaleziono szkoły.");
+    const event: CalendarEvent = {
+      id: newId(),
+      sessionId,
+      ...input,
+      name: input.name.trim(),
+      description: input.description.trim(),
+    };
+    await db.calendarEvents.add(event);
+    return event;
+  });
 }
 
 export async function updateEvent(db: Db, id: string, input: EventInput): Promise<void> {
@@ -240,7 +240,10 @@ export async function resolveRecipients(
 // Message history
 
 export async function recordMessagePreparation(db: Db, entry: Omit<MessagePreparation, "id">): Promise<void> {
-  await db.messagePreparations.add({ id: newId(), ...entry });
+  await db.transaction("rw", [db.classes, db.messagePreparations], async () => {
+    if (!(await getClass(db, entry.classId))) throw new DomainError("Nie znaleziono klasy.");
+    await db.messagePreparations.add({ id: newId(), ...entry });
+  });
 }
 
 export async function listMessagePreparations(db: Db, limit = 20): Promise<MessagePreparation[]> {

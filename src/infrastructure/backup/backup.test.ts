@@ -1,3 +1,4 @@
+import { addSubject } from "@/infrastructure/database/subjectFixtures";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLesson, addGrade, addBehavior, setAttendance, addSlot } from "@/infrastructure/database/diaryRepository";
@@ -11,15 +12,11 @@ import {
   setStudentContact,
 } from "@/infrastructure/database/organizationRepository";
 import { addPoints, setFinalConduct, setFinalGrade, setPromotion } from "@/infrastructure/database/yearRepository";
+import { deleteClass } from "@/infrastructure/database/classRemovalRepository";
+import { resetAppData } from "@/infrastructure/database/resetRepository";
 import { hashPin } from "@/features/auth/pin";
 import { createDb, type Db } from "@/infrastructure/database/db";
-import {
-  addStudent,
-  addSubject,
-  createClass,
-  ensureInitialData,
-  updateSettings,
-} from "@/infrastructure/database/schoolRepository";
+import { addStudent, createClass, ensureInitialData, updateSettings } from "@/infrastructure/database/schoolRepository";
 import {
   BACKUP_FORMAT_VERSION,
   backupFileName,
@@ -107,6 +104,7 @@ describe("backup", () => {
 
   it("round-trips all data through JSON into an empty database", async () => {
     await seed(db);
+    await updateSettings(db, { themeColor: "#14213d", themeLightColor: "#c0e0fc" });
     const text = JSON.stringify(await createBackup(db, "test-build"));
 
     const other = createDb(`librus-${Math.random()}`);
@@ -117,6 +115,8 @@ describe("backup", () => {
     });
     expect(await other.students.count()).toBe(1);
     expect((await other.settings.get("app"))?.userPin).not.toBeNull();
+    expect((await other.settings.get("app"))?.themeColor).toBe("#14213d");
+    expect((await other.settings.get("app"))?.themeLightColor).toBe("#c0e0fc");
     await other.delete();
   });
 
@@ -151,6 +151,15 @@ describe("backup", () => {
     older.formatVersion = 3;
     for (const key of ["finalGrades", "finalConducts", "pointEntries", "promotionDecisions"]) delete older.data[key];
     expect(parseBackup(older).data.pointEntries).toEqual([]);
+
+    const versionFour = JSON.parse(JSON.stringify(current));
+    versionFour.formatVersion = 4;
+    delete versionFour.data.subjectCatalog;
+    delete versionFour.data.subjects[0].catalogId;
+    const migratedSubjects = parseBackup(versionFour).data;
+    expect(migratedSubjects.subjectCatalog).toHaveLength(1);
+    expect(migratedSubjects.subjects[0].catalogId).toBe(migratedSubjects.subjectCatalog[0].id);
+    expect(migratedSubjects.grades[0].subjectId).toBe(migratedSubjects.subjects[0].id);
 
     const other = createDb(`librus-${Math.random()}`);
     await restoreBackup(other, parseBackup(current));
@@ -192,6 +201,7 @@ describe("backup", () => {
     expect(() => parseBackup(broken((c) => (c.data.settings.activeYearId = "missing")))).toThrow(BackupError);
     expect(() => parseBackup(broken((c) => (c.data.attendance[0].lessonId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => (c.data.grades[0].value = 9)))).toThrow(BackupError);
+    expect(() => parseBackup(broken((c) => (c.data.settings.themeColor = "#xyzxyz")))).toThrow(BackupError);
     expect(() => parseBackup(broken((c) => (c.data.studentContacts[0].contactId = "missing")))).toThrow(/powiązania/);
     expect(() => parseBackup(broken((c) => (c.data.finalConducts[0].conduct = "super")))).toThrow(BackupError);
     expect(() => parseBackup(broken((c) => (c.data.finalGrades[0].subjectId = "missing")))).toThrow(/powiązania/);
@@ -210,5 +220,68 @@ describe("backup", () => {
 
     expect(await db.classes.count()).toBe(1);
     expect(await db.students.count()).toBe(1);
+  });
+});
+
+describe("permanent removal", () => {
+  it("removes all class records while retaining shared students and unrelated data", async () => {
+    await seed(db);
+    const before = (await createBackup(db, "test")).data;
+    const [classA] = before.classes;
+    const [shared] = before.enrollments;
+    const classB = await createClass(db, classA.yearId, "2A");
+    const sharedInB = { ...shared, id: "shared-in-b", classId: classB.id };
+    await db.enrollments.add(sharedInB);
+    const onlyInA = await addStudent(db, classA.id, { registerNumber: 2, firstName: "Anna", lastName: "Testowa" });
+    await setStudentContact(db, onlyInA.student.id, before.parentContacts[0].id, true);
+    await addBehavior(db, sharedInB.id, { date: "2026-11-30", kind: "praise", text: "Dobrze" });
+
+    await deleteClass(db, classA.id);
+    await expect(deleteClass(db, classA.id)).rejects.toThrow("Nie znaleziono klasy");
+    const { data } = parseBackupText(JSON.stringify(await createBackup(db, "test")));
+    expect(data.classes).toEqual([classB]);
+    expect(data.enrollments).toEqual([sharedInB]);
+    expect(data.students).toEqual(before.students);
+    expect(data.studentContacts).toEqual(before.studentContacts);
+    expect(data.parentContacts).toEqual(before.parentContacts);
+    expect(data.calendarEvents).toEqual(before.calendarEvents);
+    expect(data.behaviorEntries.map((entry) => entry.enrollmentId)).toEqual([sharedInB.id]);
+    for (const key of [
+      "subjects",
+      "timetableSlots",
+      "lessons",
+      "attendance",
+      "grades",
+      "homework",
+      "homeworkCompletions",
+      "assessments",
+      "messagePreparations",
+      "finalGrades",
+      "finalConducts",
+      "pointEntries",
+      "promotionDecisions",
+    ] as const) {
+      expect(data[key], key).toEqual([]);
+    }
+  });
+
+  it("requires the parent PIN and atomically restores first-launch data", async () => {
+    await seed(db);
+    await updateSettings(db, { themeColor: "#14213d", lastBackupAt: new Date(0).toISOString() });
+    await expect(resetAppData(db, "1234")).rejects.toThrow("najpierw ustaw PIN rodzica");
+    await updateSettings(db, { parentPin: await hashPin("9876") });
+    const before = await createBackup(db, "test", new Date(0));
+    await expect(resetAppData(db, "1234")).rejects.toThrow("Nieprawidłowy PIN");
+    expect(await createBackup(db, "test", new Date(0))).toEqual(before);
+
+    const settings = await resetAppData(db, "9876");
+    expect(settings).toMatchObject({ userPin: null, parentPin: null, lastBackupAt: null });
+    expect(settings.themeColor).toBeUndefined();
+    expect(settings.activeYearId).not.toBe(before.data.settings.activeYearId);
+    for (const table of db.tables) {
+      const expected = ["sessions", "years", "settings"].includes(table.name) ? 1 : 0;
+      expect(await table.count(), table.name).toBe(expected);
+    }
+    expect(await ensureInitialData(db)).toEqual(settings);
   });
 });

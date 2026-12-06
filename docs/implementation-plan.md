@@ -42,10 +42,11 @@ required blank fields.
 
 ## Stage 5 — Finalization
 
-Complete archive/restore and reset levels, backup reminders, UI refinements and regression testing. Implement necessary
-archive behavior earlier wherever referenced. Acceptance: every reset has correct scope and confirmation, full reset
-requires parent PIN, old backups import, all agreed requirements tested, tablet usability reviewed with child. Release
-1.0 only after acceptance.
+The current implementation covers student and subject archives, confirmed class deletion, the full reset, and the class,
+subject, appearance and unlock refinements. See the [refinement checklist](testing.md#refinement-checks-on-devices).
+
+Complete student and class data resets, the new play session workflow, backup reminders and outstanding physical-device
+acceptance. Release 1.0 after the agreed requirements are verified and tablet usability is reviewed with the child.
 
 Stage ordering of backup foundations and archive support is a proposed dependency adjustment, not a scope change. Tags
 and exact milestone numbers remain owner decisions; build identification always uses git describe.

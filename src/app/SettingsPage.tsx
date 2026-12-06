@@ -21,6 +21,8 @@ import {
 import { organizationStrings } from "@/shared/organizationStrings";
 import { yearStrings } from "@/shared/yearStrings";
 import { strings } from "@/shared/strings";
+import { AppearanceSection } from "./AppearanceSection";
+import { ResetSection } from "./ResetSection";
 import { useApp } from "./context";
 import { PinForm } from "./PinForm";
 import { ParentGate } from "./ParentGate";
@@ -298,6 +300,7 @@ export function SettingsPage() {
     <ParentGate>
       <main className="space-y-8">
         <h2 className="text-3xl font-bold">{strings.settingsTitle}</h2>
+        <AppearanceSection />
         <SchoolSection />
         <PinSection />
         <section className="space-y-3" aria-labelledby="contacts-title">
@@ -317,6 +320,7 @@ export function SettingsPage() {
           </Button>
         </section>
         <BackupSection />
+        <ResetSection />
         <section className="space-y-3" aria-labelledby="info-title">
           <h3 id="info-title" className="text-xl font-bold">
             {strings.appInfoSection}

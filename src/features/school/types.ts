@@ -36,9 +36,17 @@ export interface Enrollment {
   archivedAt: string | null;
 }
 
+export interface CatalogSubject {
+  id: string;
+  name: string;
+  key: string;
+  archivedAt: string | null;
+}
+
 export interface Subject {
   id: string;
   classId: string;
+  catalogId: string;
   name: string;
   archivedAt: string | null;
 }
@@ -56,6 +64,8 @@ export interface Settings {
   activeSessionId: string;
   activeYearId: string;
   lastBackupAt: string | null;
+  themeColor?: string;
+  themeLightColor?: string;
 }
 
 export interface RosterEntry {

@@ -10,8 +10,14 @@ test("no page scrolls sideways on a very narrow phone", async ({ page }) => {
   const id = /klasy\/([^/]+)/.exec(page.url())![1];
   await addStudent(page, "1", "Przykładowa", "Anna");
   await addSubject(page, "Matematyka");
-  const routes = ["dzien", "oceny", "prace-domowe", "sprawdziany", "uczniowie", ""];
-  for (const route of ["#/kalendarz", "#/ustawienia", "#/nowy-rok", ...routes.map((r) => `#/klasy/${id}/${r}`)]) {
+  const routes = ["dzien", "oceny", "prace-domowe", "sprawdziany", "uczniowie", "przedmioty", ""];
+  for (const route of [
+    "#/przedmioty",
+    "#/kalendarz",
+    "#/ustawienia",
+    "#/nowy-rok",
+    ...routes.map((r) => `#/klasy/${id}/${r}`),
+  ]) {
     await page.goto(`./${route}`);
     await page.waitForTimeout(300);
     const { scroll, client } = await page.evaluate(() => ({

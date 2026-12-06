@@ -1,3 +1,4 @@
+import { addSubject } from "./subjectFixtures";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "./db";
@@ -17,7 +18,7 @@ import {
   setHomeworkDone,
   setStudentContact,
 } from "./organizationRepository";
-import { addStudent, addSubject, createClass, DomainError, ensureInitialData } from "./schoolRepository";
+import { addStudent, createClass, DomainError, ensureInitialData } from "./schoolRepository";
 
 let db: Db;
 

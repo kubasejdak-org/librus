@@ -64,7 +64,9 @@ test("completes a school year: final results, points, PDFs offline and a new yea
   await page.getByRole("link", { name: "2A" }).click();
   await expect(page.getByTestId("roster")).toContainText("Żółć");
   await expect(page.getByTestId("roster")).not.toContainText("Testowy");
-  await expect(page.getByTestId("subject-list")).toContainText("Matematyka");
+  await page.getByRole("link", { name: "Przedmioty klasy" }).click();
+  await expect(page.getByRole("checkbox", { name: "Matematyka" })).toBeChecked();
+  await page.getByRole("link", { name: "Wróć do klasy" }).click();
   await page.getByRole("link", { name: "Wróć do klas" }).click();
   await page.getByRole("link", { name: "1A" }).click();
   await expect(page.getByTestId("roster")).toContainText("Testowy");

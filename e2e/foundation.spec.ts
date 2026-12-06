@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addClass, addStudent, installOffline, switchBuild } from "./helpers";
+import { addClass, addStudent, addSubject, installOffline, switchBuild } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await switchBuild(page, "A");
@@ -12,15 +12,14 @@ test("creates a class, students and subjects that survive an offline reload", as
 
   await addStudent(page, "2", "Testowy", "Jan");
   await addStudent(page, "1", "Przykładowa", "Anna");
-  await page.getByRole("button", { name: "Nowy przedmiot" }).click();
-  await page.getByLabel("Nazwa przedmiotu").fill("Matematyka");
-  await page.getByRole("button", { name: "Dodaj przedmiot" }).click();
+  await addSubject(page, "Matematyka");
 
-  await page.getByRole("button", { name: "Nowy uczeń" }).click();
+  await page.getByRole("link", { name: "Uczniowie", exact: true }).click();
+  await page.getByRole("button", { name: "Dodaj", exact: true }).click();
   await page.getByLabel("Numer").fill("1");
   await page.getByLabel("Nazwisko").fill("Duplikat");
   await page.getByLabel("Imię").fill("Ewa");
-  await page.getByRole("button", { name: "Dodaj ucznia" }).click();
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("zajęty");
 
   await context.setOffline(true);
@@ -28,7 +27,9 @@ test("creates a class, students and subjects that survive an offline reload", as
   const rows = page.getByTestId("roster").locator("li");
   await expect(rows.first()).toContainText("Przykładowa");
   await expect(rows.nth(1)).toContainText("Testowy");
-  await expect(page.getByTestId("subject-list")).toContainText("Matematyka");
+  await page.getByRole("link", { name: "Wróć do klasy" }).click();
+  await page.getByRole("link", { name: "Przedmioty klasy" }).click();
+  await expect(page.getByRole("checkbox", { name: "Matematyka" })).toBeChecked();
 });
 
 test("user PIN gates the app after a reload", async ({ page }) => {
@@ -39,7 +40,7 @@ test("user PIN gates the app after a reload", async ({ page }) => {
   await expect(page.getByTestId("pin-state")).toHaveText("PIN użytkownika: ustawiony");
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Podaj PIN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Podaj kod" })).toBeVisible();
   await page.getByLabel("PIN (4 cyfry)").fill("0000");
   await page.getByRole("button", { name: "Odblokuj" }).click();
   await expect(page.getByRole("alert")).toHaveText("Nieprawidłowy PIN.");

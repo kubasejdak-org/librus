@@ -1,4 +1,5 @@
-import { getClass, listRoster, listSubjects } from "@/infrastructure/database/schoolRepository";
+import { getClass, listRoster } from "@/infrastructure/database/schoolRepository";
+import { listSubjects } from "@/infrastructure/database/subjectRepository";
 import { useApp } from "./context";
 import { useLoad } from "./useLoad";
 
@@ -9,8 +10,13 @@ export function useClassData(classId: string) {
     const [schoolClass, roster, subjects] = await Promise.all([
       getClass(db, classId),
       listRoster(db, classId),
-      listSubjects(db, classId),
+      listSubjects(db, classId, true),
     ]);
-    return { schoolClass: schoolClass ?? null, roster, subjects };
+    return {
+      schoolClass: schoolClass ?? null,
+      roster,
+      subjects,
+      activeSubjects: subjects.filter((item) => !item.archivedAt),
+    };
   }, [db, classId]);
 }

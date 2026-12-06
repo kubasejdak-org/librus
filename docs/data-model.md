@@ -11,7 +11,8 @@ repositories must enforce integrity.
 | Class              | id, yearId, name, archivedAt                                                                |
 | Student            | id, firstName, lastName, archivedAt; stable across years                                    |
 | Enrollment         | id, studentId, classId, registerNumber, active/archive state                                |
-| Subject            | id, classId, name, archivedAt                                                               |
+| CatalogSubject     | id, name, normalized unique key, archivedAt                                                 |
+| Subject            | id, catalogId, classId, recorded name, archivedAt                                           |
 | TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                      |
 | Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                        |
 | Attendance         | id, enrollmentId, lessonId, status; unique per student and lesson; no record = not marked   |
@@ -37,6 +38,18 @@ Subjects and lessons must belong to the relevant class. Prevent duplicate attend
 duplicate homework completion or final grade for the same key. Archive entities without cascading deletion. Reset
 operations must have explicit transactional scope and preserve unrelated classes and archived history. New play sessions
 isolate active school data. Full reset removes all local app data and settings.
+
+Removing a catalogue subject hides it from new selections in all classes. Restoring it makes saved assignments available
+again. Removing a class assignment leaves historical references intact. Older databases and backups build the catalogue
+from existing subject names and retain the original class subject IDs.
+
+Removing a student archives the enrollment in that class. Restoration requires the original register number to be
+available. Class deletion removes the class and its dependent records in one transaction. Student identities and contact
+mappings remain when the student has an enrollment in another class or year. Class records already archived in an older
+build remain in backups.
+
+The optional settings accent colors are six-digit RGB hex values. When only the primary color is present, the lighter
+accent defaults to a tint of that color.
 
 Proposed date representation: local calendar dates as YYYY-MM-DD, wall-clock lesson times as HH:mm, timestamps as ISO
 instants. Avoid UTC conversion of calendar-only dates. Index common class/date, enrollment/date and subject queries.

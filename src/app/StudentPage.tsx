@@ -37,7 +37,7 @@ export function StudentPage() {
   const [formKey, setFormKey] = useState(0);
 
   if (!classData.data || !details.data) return <p>{strings.loading}</p>;
-  const { schoolClass, roster, subjects } = classData.data;
+  const { schoolClass, roster, subjects, activeSubjects } = classData.data;
   const entry = roster.find((item) => item.enrollment.id === enrollmentId);
   if (!schoolClass || !entry) return <p>{t.studentNotFound}</p>;
   const { grades, attendance, behavior } = details.data;
@@ -84,16 +84,18 @@ export function StudentPage() {
             <GradeList grades={items} subjects={subjects} onChanged={details.reload} />
           </div>
         ))}
-        <GradeForm
-          key={`grade-${formKey}`}
-          subjects={subjects}
-          enrollmentId={enrollmentId}
-          roster={undefined}
-          onDone={() => {
-            setFormKey((value) => value + 1);
-            details.reload();
-          }}
-        />
+        {activeSubjects.length > 0 && (
+          <GradeForm
+            key={`grade-${formKey}`}
+            subjects={subjects}
+            enrollmentId={enrollmentId}
+            roster={undefined}
+            onDone={() => {
+              setFormKey((value) => value + 1);
+              details.reload();
+            }}
+          />
+        )}
       </section>
 
       <section className="space-y-3" aria-labelledby="student-behavior">

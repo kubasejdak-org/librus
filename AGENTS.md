@@ -12,6 +12,10 @@ ambiguities.
   commit real personal data or secrets.
 - Add tests with each feature; run relevant checks and report failures or unverified behavior. Do not claim
   physical-device validation without evidence.
-- Update relevant documentation and functional changelog entries when behavior changes. Do not duplicate specifications.
+- After each change, rebuild with `pnpm build`, leave the HTTPS development server (`pnpm dev:phone`) running for local
+  network testing, and report the full LAN URL and the in-app path to verify the change.
+- After each change, review the project documentation and update the affected requirements, decisions, design,
+  implementation status and verification notes. Record lasting decisions and their rationale in `docs/decisions.md` and
+  user-visible changes in `CHANGELOG.md`. Link to authoritative details and avoid duplicate specifications.
 - Stop at the Stage 0 physical-device acceptance gate before implementing Stage 1 unless the owner explicitly approves
   proceeding.

@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { getThemeColors, themeForeground } from "@/features/school/theme";
 import type { Settings } from "@/features/school/types";
 import { openDb, type Db } from "@/infrastructure/database/db";
 import { ensureInitialData, getSettings } from "@/infrastructure/database/schoolRepository";
+import { resetAppData } from "@/infrastructure/database/resetRepository";
 import { strings } from "@/shared/strings";
 import { AppContext } from "./context";
 import { UnlockPage } from "./UnlockPage";
@@ -28,9 +31,28 @@ async function load(): Promise<State> {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlockedAt, setUnlockedAt] = useState<number | null>(null);
+  const [lockVersion, setLockVersion] = useState(0);
+  const currentLockVersion = useRef(0);
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const lock = () => {
+      // Commit before a backgrounded page can be frozen or stored in the back-forward cache.
+      currentLockVersion.current += 1;
+      flushSync(() => setLockVersion(currentLockVersion.current));
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") lock();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", lock);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", lock);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,18 +94,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  const { db, settings } = state;
+  const isLocked = Boolean(settings.userPin && unlockedAt !== lockVersion);
+  const { primary, light } = getThemeColors(settings);
+  const theme = {
+    "--app-theme-color": primary,
+    "--app-theme-foreground": themeForeground(primary),
+    "--app-theme-light": light,
+    "--app-theme-light-foreground": themeForeground(light),
+  } as CSSProperties;
   const value = {
-    db: state.db,
-    settings: state.settings,
+    db,
+    settings,
     reloadSettings,
-    unlock: () => setUnlocked(true),
+    resetData: async (pin: string) => {
+      const freshSettings = await resetAppData(db, pin);
+      setUnlockedAt(null);
+      setParentUnlocked(false);
+      setState({ status: "ready", db, settings: freshSettings });
+    },
+    isLocked,
+    unlock: () => {
+      // A PIN check that started before backgrounding cannot unlock the next session.
+      if (currentLockVersion.current === lockVersion && document.visibilityState === "visible") {
+        setUnlockedAt(lockVersion);
+      }
+    },
     parentUnlocked,
     unlockParent: () => setParentUnlocked(true),
     lockParent: () => setParentUnlocked(false),
   };
   return (
     <AppContext.Provider value={value}>
-      {state.settings.userPin && !unlocked ? <UnlockPage /> : children}
+      <div style={theme}>
+        <div hidden={isLocked}>{(!isLocked || unlockedAt !== null) && children}</div>
+        {isLocked && <UnlockPage key={lockVersion} />}
+      </div>
     </AppContext.Provider>
   );
 }

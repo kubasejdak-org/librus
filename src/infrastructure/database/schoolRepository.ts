@@ -6,7 +6,6 @@ import type {
   SchoolYear,
   Settings,
   Student,
-  Subject,
 } from "@/features/school/types";
 import { defaultSchoolYear } from "@/features/school/validation";
 import type { Db } from "./db";
@@ -82,24 +81,30 @@ export async function listClasses(db: Db, yearId: string): Promise<SchoolClass[]
 }
 
 export async function getClass(db: Db, id: string) {
-  return db.classes.get(id);
+  const schoolClass = await db.classes.get(id);
+  return schoolClass?.archivedAt ? undefined : schoolClass;
+}
+
+async function assertClassNameFree(db: Db, yearId: string, name: string) {
+  const siblings = await db.classes.where("yearId").equals(yearId).toArray();
+  if (siblings.some((item) => !item.archivedAt && item.name.toLowerCase() === name.toLowerCase())) {
+    throw new DomainError("Klasa o takiej nazwie już istnieje.");
+  }
 }
 
 export async function createClass(db: Db, yearId: string, name: string): Promise<SchoolClass> {
-  return db.transaction("rw", db.classes, async () => {
-    const siblings = await db.classes.where("yearId").equals(yearId).toArray();
-    if (siblings.some((item) => !item.archivedAt && item.name.toLowerCase() === name.toLowerCase())) {
-      throw new DomainError("Klasa o takiej nazwie już istnieje.");
-    }
+  return db.transaction("rw", [db.years, db.classes], async () => {
+    if (!(await db.years.get(yearId))) throw new DomainError("Nie znaleziono roku szkolnego.");
+    await assertClassNameFree(db, yearId, name);
     const created: SchoolClass = { id: newId(), yearId, name, archivedAt: null };
     await db.classes.add(created);
     return created;
   });
 }
 
-export async function listRoster(db: Db, classId: string): Promise<RosterEntry[]> {
+export async function listRoster(db: Db, classId: string, archived = false): Promise<RosterEntry[]> {
   const enrollments = (await db.enrollments.where("classId").equals(classId).toArray()).filter(
-    (item) => !item.archivedAt,
+    (item) => Boolean(item.archivedAt) === archived,
   );
   const students = await db.students.bulkGet(enrollments.map((item) => item.studentId));
   const roster: RosterEntry[] = [];
@@ -108,6 +113,14 @@ export async function listRoster(db: Db, classId: string): Promise<RosterEntry[]
     if (student && !student.archivedAt) roster.push({ enrollment, student });
   });
   return roster.sort((a, b) => a.enrollment.registerNumber - b.enrollment.registerNumber);
+}
+
+export async function suggestRegisterNumber(db: Db, classId: string): Promise<number | null> {
+  const enrollments = await db.enrollments.where("classId").equals(classId).toArray();
+  const used = new Set(enrollments.filter((entry) => !entry.archivedAt).map((entry) => entry.registerNumber));
+  let number = 1;
+  while (used.has(number)) number++;
+  return number <= 9999 ? number : null;
 }
 
 async function assertRegisterNumberFree(db: Db, classId: string, registerNumber: number, exceptEnrollmentId?: string) {
@@ -125,7 +138,8 @@ export interface StudentInput {
 }
 
 export async function addStudent(db: Db, classId: string, input: StudentInput): Promise<RosterEntry> {
-  return db.transaction("rw", [db.students, db.enrollments], async () => {
+  return db.transaction("rw", [db.classes, db.students, db.enrollments], async () => {
+    if (!(await getClass(db, classId))) throw new DomainError("Nie znaleziono klasy.");
     await assertRegisterNumberFree(db, classId, input.registerNumber);
     const student: Student = {
       id: newId(),
@@ -147,40 +161,25 @@ export async function addStudent(db: Db, classId: string, input: StudentInput): 
 }
 
 export async function updateStudent(db: Db, enrollmentId: string, input: StudentInput): Promise<void> {
-  await db.transaction("rw", [db.students, db.enrollments], async () => {
+  await db.transaction("rw", [db.classes, db.students, db.enrollments], async () => {
     const enrollment = await db.enrollments.get(enrollmentId);
-    if (!enrollment) throw new DomainError("Nie znaleziono ucznia.");
+    if (!enrollment || enrollment.archivedAt) throw new DomainError("Nie znaleziono ucznia.");
+    if (!(await getClass(db, enrollment.classId))) throw new DomainError("Nie znaleziono klasy.");
     await assertRegisterNumberFree(db, enrollment.classId, input.registerNumber, enrollmentId);
     await db.students.update(enrollment.studentId, { firstName: input.firstName, lastName: input.lastName });
     await db.enrollments.update(enrollmentId, { registerNumber: input.registerNumber });
   });
 }
 
-export async function listSubjects(db: Db, classId: string): Promise<Subject[]> {
-  const subjects = await db.subjects.where("classId").equals(classId).toArray();
-  return subjects.filter((item) => !item.archivedAt).sort((a, b) => a.name.localeCompare(b.name, "pl"));
-}
-
-export async function addSubject(db: Db, classId: string, name: string): Promise<Subject> {
-  return db.transaction("rw", db.subjects, async () => {
-    const existing = await db.subjects.where("classId").equals(classId).toArray();
-    if (existing.some((item) => !item.archivedAt && item.name.toLowerCase() === name.toLowerCase())) {
-      throw new DomainError("Przedmiot o takiej nazwie już istnieje w tej klasie.");
+export async function setEnrollmentArchived(db: Db, enrollmentId: string, archived: boolean): Promise<void> {
+  await db.transaction("rw", [db.classes, db.enrollments], async () => {
+    const enrollment = await db.enrollments.get(enrollmentId);
+    if (!enrollment) throw new DomainError("Nie znaleziono ucznia.");
+    if (!(await getClass(db, enrollment.classId))) throw new DomainError("Nie znaleziono klasy.");
+    if (Boolean(enrollment.archivedAt) === archived) return;
+    if (!archived) {
+      await assertRegisterNumberFree(db, enrollment.classId, enrollment.registerNumber, enrollmentId);
     }
-    const created: Subject = { id: newId(), classId, name, archivedAt: null };
-    await db.subjects.add(created);
-    return created;
-  });
-}
-
-export async function renameSubject(db: Db, id: string, name: string): Promise<void> {
-  await db.transaction("rw", db.subjects, async () => {
-    const subject = await db.subjects.get(id);
-    if (!subject) throw new DomainError("Nie znaleziono przedmiotu.");
-    const siblings = await db.subjects.where("classId").equals(subject.classId).toArray();
-    if (siblings.some((item) => item.id !== id && !item.archivedAt && item.name.toLowerCase() === name.toLowerCase())) {
-      throw new DomainError("Przedmiot o takiej nazwie już istnieje w tej klasie.");
-    }
-    await db.subjects.update(id, { name });
+    await db.enrollments.update(enrollmentId, { archivedAt: archived ? now() : null });
   });
 }
