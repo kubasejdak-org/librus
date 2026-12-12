@@ -1,8 +1,19 @@
+import type { Lesson } from "./types";
+
 // Calendar dates are local `YYYY-MM-DD` strings; they are never converted through UTC.
 const pad = (value: number) => String(value).padStart(2, "0");
 
 export function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function toTimeString(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function formatLessonStart(lesson: Lesson): string {
+  const seconds = lesson.startedAt ? `:${lesson.startedAt.slice(17, 19)}` : "";
+  return `${formatDatePl(lesson.date)}, ${lesson.startTime}${seconds}`;
 }
 
 export function parseDateString(value: string): Date {

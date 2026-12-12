@@ -21,6 +21,7 @@ import { TimetablePage } from "./TimetablePage";
 import { HomePage } from "./HomePage";
 import { SettingsPage } from "./SettingsPage";
 import { ClassSubjectsPage, SubjectsPage } from "./SubjectsPage";
+import { LessonSubjectsPage, SubjectLessonsPage } from "./SubjectLessonsPage";
 
 function Layout() {
   const { pathname } = useLocation();
@@ -48,8 +49,10 @@ const router = createHashRouter([
       { path: "/przedmioty", element: <SubjectsPage /> },
       { path: "/klasy/:classId", element: <ClassPage /> },
       { path: "/klasy/:classId/przedmioty", element: <ClassSubjectsPage /> },
+      { path: "/klasy/:classId/przedmioty/:subjectId/lekcje", element: <SubjectLessonsPage /> },
       { path: "/klasy/:classId/plan", element: <TimetablePage /> },
       { path: "/klasy/:classId/dzien/:date?", element: <DayPage /> },
+      { path: "/klasy/:classId/lekcje", element: <LessonSubjectsPage /> },
       { path: "/klasy/:classId/lekcje/:lessonId", element: <LessonPage /> },
       { path: "/klasy/:classId/oceny", element: <GradebookPage /> },
       { path: "/klasy/:classId/uczniowie", element: <RosterPage /> },

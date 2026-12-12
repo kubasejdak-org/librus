@@ -24,9 +24,9 @@ classes/students offline, PIN gates work, backup round-trip, upgrade preserves r
 
 ## Stage 2 — School Diary
 
-Timetables, manual lessons, topics, attendance, grades, remarks/praise, student detail and daily history. Resolve
-attendance semantics first. Acceptance: complete a pretend school day, correct mistakes, browse past days and see
-consistent student/class views.
+Timetables, on-demand subject lessons, topics, attendance, grades, remarks/praise, student detail and daily history.
+Acceptance: start multiple lessons for the same subject, correct attendance, browse subject history and see consistent
+student and class views.
 
 ## Stage 3 — School Organization
 

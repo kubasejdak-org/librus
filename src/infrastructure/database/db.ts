@@ -99,6 +99,9 @@ export function createDb(name: string = DB_NAME) {
       await transaction.table<CatalogSubject, string>("subjectCatalog").bulkAdd(catalog);
       await subjects.bulkPut(assignments);
     });
+  db.version(6).stores({
+    lessons: "id, classId, [classId+date], [classId+subjectId]",
+  });
   return db;
 }
 

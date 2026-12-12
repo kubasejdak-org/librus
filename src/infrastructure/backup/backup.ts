@@ -28,7 +28,7 @@ import { liftClassSubjects, subjectNameKey } from "@/infrastructure/database/sub
 
 export const BACKUP_FORMAT = "librus-backup";
 // Independent of the Dexie schema version. Add a migration step in `migrateToCurrent` when it changes.
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 
 export interface BackupData {
   settings: Settings;
@@ -151,6 +151,19 @@ const isRecord = (value: unknown): value is Raw => typeof value === "object" && 
 const isString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 const isNullableString = (value: unknown) => value === null || typeof value === "string";
 
+function isLessonStart(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value
+  );
+}
+
+function isAttendanceRoster(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString) && new Set(value).size === value.length;
+}
+
 function records(value: unknown, name: string, check: (item: Raw) => boolean): Raw[] {
   if (!Array.isArray(value) || !value.every((item) => isRecord(item) && check(item))) {
     fail(`Plik kopii zapasowej jest uszkodzony (sekcja „${name}”).`);
@@ -212,6 +225,7 @@ function migrateToCurrent(envelope: Raw): Raw {
     data.subjectCatalog = catalog;
     version = 5;
   }
+  if (version === 5 && isRecord(data)) version = 6;
   return { ...envelope, formatVersion: version, data };
 }
 
@@ -297,9 +311,13 @@ export function parseBackup(raw: unknown): BackupEnvelope {
       isString(i.subjectId) &&
       isString(i.date) &&
       isString(i.startTime) &&
-      isString(i.endTime) &&
       typeof i.topic === "string" &&
-      isNullableString(i.slotId),
+      isNullableString(i.slotId) &&
+      ((i.startedAt === undefined && i.attendanceRoster === undefined && isString(i.endTime)) ||
+        (isLessonStart(i.startedAt) &&
+          isAttendanceRoster(i.attendanceRoster) &&
+          i.endTime === "" &&
+          i.slotId === null)),
   );
   const attendance = records(
     data.attendance,
@@ -458,6 +476,7 @@ export function parseBackup(raw: unknown): BackupEnvelope {
   const subjectIds = ids(subjects);
   const catalogIds = ids(subjectCatalog);
   const enrollmentIds = ids(enrollments);
+  const classByEnrollment = new Map(enrollments.map((item) => [item.id, item.classId]));
   const lessonIds = ids(lessons);
   const homeworkIds = ids(homework);
   const contactIds = ids(parentContacts);
@@ -469,7 +488,13 @@ export function parseBackup(raw: unknown): BackupEnvelope {
     enrollments.every((item) => studentIds.has(item.studentId as string) && classIds.has(item.classId as string)) &&
     subjects.every((item) => classIds.has(item.classId as string) && catalogIds.has(item.catalogId as string)) &&
     slots.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
-    lessons.every((item) => classIds.has(item.classId as string) && subjectIds.has(item.subjectId as string)) &&
+    lessons.every(
+      (item) =>
+        classIds.has(item.classId as string) &&
+        subjectIds.has(item.subjectId as string) &&
+        (!isAttendanceRoster(item.attendanceRoster) ||
+          item.attendanceRoster.every((id) => classByEnrollment.get(id) === item.classId)),
+    ) &&
     attendance.every(
       (item) => enrollmentIds.has(item.enrollmentId as string) && lessonIds.has(item.lessonId as string),
     ) &&

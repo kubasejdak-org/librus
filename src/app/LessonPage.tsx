@@ -2,21 +2,21 @@ import { BackLink } from "@/components/ui/nav";
 import { useState, type SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { ListEmpty, RecordList } from "@/components/ui/record-list";
 import { Icon } from "@/components/ui/icons";
 import { DeleteButton, SelectField, TextField } from "@/components/ui/fields";
-import { formatDatePl } from "@/features/diary/dates";
+import { formatLessonStart } from "@/features/diary/dates";
 import type { AttendanceStatus, Lesson } from "@/features/diary/types";
-import { ATTENDANCE_STATUSES } from "@/features/diary/types";
+import { ATTENDANCE_LABELS, nextAttendanceMark } from "@/features/diary/rules";
 import type { RosterEntry, Subject } from "@/features/school/types";
 import {
-  clearAttendance,
+  cycleLessonAttendance,
   deleteLesson,
   getLesson,
   listLessonAttendance,
-  markAbsentForDay,
-  setAttendance,
   updateLesson,
 } from "@/infrastructure/database/diaryRepository";
+import { listRoster } from "@/infrastructure/database/schoolRepository";
 import { diaryStrings as t } from "@/shared/diaryStrings";
 import { strings } from "@/shared/strings";
 import { GradeForm } from "./GradeForm";
@@ -54,17 +54,21 @@ function LessonDetails({ lesson, subjects, onSaved }: { lesson: Lesson; subjects
 
   return (
     <form className="space-y-3" onSubmit={onSubmit}>
-      <SelectField id="lesson-subject" label={t.subject} value={subjectId} onChange={setSubjectId}>
-        {subjects
-          .filter((subject) => !subject.archivedAt || subject.id === lesson.subjectId)
-          .map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {subject.name}
-            </option>
-          ))}
-      </SelectField>
-      <TextField id="lesson-start" label={t.startTime} value={startTime} onChange={setStartTime} />
-      <TextField id="lesson-end" label={t.endTime} value={endTime} onChange={setEndTime} />
+      {!lesson.startedAt && (
+        <>
+          <SelectField id="lesson-subject" label={t.subject} value={subjectId} onChange={setSubjectId}>
+            {subjects
+              .filter((subject) => !subject.archivedAt || subject.id === lesson.subjectId)
+              .map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+          </SelectField>
+          <TextField id="lesson-start" label={t.startTime} value={startTime} onChange={setStartTime} />
+          <TextField id="lesson-end" label={t.endTime} value={endTime} onChange={setEndTime} />
+        </>
+      )}
       <TextField id="lesson-topic" label={t.topic} value={topic} onChange={setTopic} />
       {error && <p role="alert">{error}</p>}
       {saved && !dirty && <p role="status">{strings.saved}</p>}
@@ -75,115 +79,135 @@ function LessonDetails({ lesson, subjects, onSaved }: { lesson: Lesson; subjects
   );
 }
 
+const markColors = {
+  present: "border-green-700 bg-green-100 text-green-800",
+  absent: "border-red-700 bg-red-100 text-red-800",
+  late: "border-[#a16207] bg-[#fef9c3] text-[#854d0e]",
+  excused: "border-sky-700 bg-sky-100 text-sky-800",
+} as const;
+
 function AttendanceRow({
   entry,
   status,
   onChange,
-  onClear,
-  onWholeDay,
 }: {
   entry: RosterEntry;
-  status: AttendanceStatus | undefined;
-  onChange: (status: AttendanceStatus) => void;
-  onClear: () => void;
-  onWholeDay: () => void;
+  status: AttendanceStatus | null;
+  onChange: () => void;
 }) {
   const name = `${entry.student.lastName} ${entry.student.firstName}`;
+  const label = status ? ATTENDANCE_LABELS[status] : t.attendanceNotMarked;
+  const next = nextAttendanceMark(status);
   return (
-    <li className="space-y-2 rounded-2xl border-2 border-black p-3" aria-label={name}>
-      <p className="text-lg font-bold">
-        {entry.enrollment.registerNumber}. {name}:{" "}
-        <span data-testid={`status-${entry.enrollment.registerNumber}`}>
-          {status ? t.attendanceStatus[status] : t.attendanceNotMarked}
-        </span>
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {ATTENDANCE_STATUSES.map((item) => (
-          <Button
-            key={item}
-            type="button"
-            variant={status === item ? "default" : "outline"}
-            aria-pressed={status === item}
-            aria-label={`${t.attendanceStatus[item]}: ${name}`}
-            onClick={() => onChange(item)}
-          >
-            <Icon name={item} className="size-6" />
-            {t.attendanceStatus[item]}
-          </Button>
-        ))}
-        <Button type="button" variant="outline" aria-label={`${t.clearAttendance}: ${name}`} onClick={onClear}>
-          {t.clearAttendance}
-        </Button>
-        <Button type="button" variant="outline" aria-label={`${t.absentWholeDay}: ${name}`} onClick={onWholeDay}>
-          {t.absentWholeDay}
-        </Button>
-      </div>
+    <li className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm" aria-label={name}>
+      <span className="min-w-0 wrap-anywhere">
+        <span className="mr-2 text-neutral-600 tabular-nums">{entry.enrollment.registerNumber}.</span>
+        {name}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="compact"
+        className={`size-[48px] min-h-[48px] shrink-0 px-0 text-lg ${status ? markColors[status] : "border-neutral-400 bg-white"}`}
+        aria-label={`${name}: ${label}. ${t.nextAttendance}: ${next ? ATTENDANCE_LABELS[next] : t.attendanceNotMarked}`}
+        data-attendance={status ?? "unmarked"}
+        onClick={onChange}
+      >
+        {status === "late" ? <span aria-hidden="true">S</span> : status && <Icon name={status} className="size-5" />}
+      </Button>
+      <span role="status" className="sr-only" data-testid={`status-${entry.enrollment.registerNumber}`}>
+        {label}
+      </span>
     </li>
   );
 }
 
 export function LessonPage() {
   const { classId = "", lessonId = "" } = useParams();
+  return <LessonView key={`${classId}/${lessonId}`} classId={classId} lessonId={lessonId} />;
+}
+
+function LessonView({ classId, lessonId }: { classId: string; lessonId: string }) {
   const navigate = useNavigate();
   const { db } = useApp();
   const classData = useClassData(classId);
   const lessonData = useLoad(async () => {
     const lesson = await getLesson(db, lessonId);
-    const attendance = lesson ? await listLessonAttendance(db, lessonId) : [];
-    return { lesson: lesson ?? null, attendance };
-  }, [db, lessonId]);
-  const [message, setMessage] = useState<string | null>(null);
+    if (!lesson || lesson.classId !== classId) return { lesson: null, attendance: [], archived: [] };
+    const [attendance, archived] = await Promise.all([
+      listLessonAttendance(db, lessonId),
+      listRoster(db, classId, true),
+    ]);
+    return { lesson, attendance, archived };
+  }, [db, classId, lessonId]);
+  const [pendingMarks, setPendingMarks] = useState(0);
+  useUnsavedForm(pendingMarks > 0);
   const [error, setError] = useState<string | null>(null);
   const [gradeKey, setGradeKey] = useState(0);
 
+  if (classData.failed || lessonData.failed) return <p role="alert">{strings.genericError}</p>;
   if (!classData.data || !lessonData.data) return <p>{strings.loading}</p>;
   const { schoolClass, roster, subjects } = classData.data;
   if (!schoolClass) return <p>{strings.classNotFound}</p>;
-  const { lesson, attendance } = lessonData.data;
+  const { lesson, attendance, archived } = lessonData.data;
   if (!lesson || lesson.classId !== classId) return <p>{t.lessonNotFound}</p>;
 
-  const run = async (action: () => Promise<unknown>, success: string | null = null) => {
+  const subject = subjects.find((item) => item.id === lesson.subjectId);
+  const history = `/klasy/${classId}/przedmioty/${lesson.subjectId}/lekcje`;
+  const marks = new Map(attendance.map((item) => [item.enrollmentId, item.status]));
+  const attendanceRoster = lesson.attendanceRoster
+    ? [...roster, ...archived].filter((entry) => lesson.attendanceRoster?.includes(entry.enrollment.id))
+    : [...roster, ...archived.filter((entry) => marks.has(entry.enrollment.id))];
+  attendanceRoster.sort((a, b) => a.enrollment.registerNumber - b.enrollment.registerNumber);
+
+  const cycle = async (id: string) => {
+    setPendingMarks((count) => count + 1);
+    setError(null);
     try {
-      await action();
-      setError(null);
-      setMessage(success);
+      await cycleLessonAttendance(db, lesson.id, id);
       lessonData.reload();
     } catch (caught) {
       setError(describeError(caught));
+    } finally {
+      setPendingMarks((count) => count - 1);
     }
   };
-  const subject = subjects.find((item) => item.id === lesson.subjectId);
 
   return (
     <main className="space-y-6">
-      <BackLink to={`/klasy/${classId}/dzien/${lesson.date}`}>{t.backToDay}</BackLink>
-      <h2 className="text-3xl font-bold">
-        {t.lessonTitle}: {subject?.name}
-      </h2>
-      <p className="text-lg">{formatDatePl(lesson.date)}</p>
-      <LessonDetails lesson={lesson} subjects={subjects} onSaved={lessonData.reload} />
+      <BackLink to={history} compact>
+        {t.backToLessonHistory}
+      </BackLink>
+      <h1 className="text-2xl font-semibold wrap-anywhere">
+        {subject?.name ?? t.lessonTitle}
+        <span className="mt-1 block text-base font-medium text-neutral-700">{formatLessonStart(lesson)}</span>
+      </h1>
 
       <section className="space-y-3" aria-labelledby="attendance-title">
-        <h3 id="attendance-title" className="text-xl font-bold">
+        <h2 id="attendance-title" className="text-lg font-semibold">
           {t.attendanceTitle}
-        </h3>
+        </h2>
         {error && <p role="alert">{error}</p>}
-        {message && <p role="status">{message}</p>}
-        <ul className="space-y-3">
-          {roster.map((entry) => (
-            <AttendanceRow
-              key={entry.enrollment.id}
-              entry={entry}
-              status={attendance.find((item) => item.enrollmentId === entry.enrollment.id)?.status}
-              onChange={(status) => run(() => setAttendance(db, lesson.id, entry.enrollment.id, status))}
-              onClear={() => run(() => clearAttendance(db, lesson.id, entry.enrollment.id))}
-              onWholeDay={() =>
-                run(() => markAbsentForDay(db, classId, lesson.date, entry.enrollment.id), t.absentWholeDayDone)
-              }
-            />
-          ))}
-        </ul>
+        {attendanceRoster.length === 0 ? (
+          <ListEmpty>{strings.rosterEmpty}</ListEmpty>
+        ) : (
+          <RecordList testId="lesson-attendance">
+            {attendanceRoster.map((entry) => (
+              <AttendanceRow
+                key={entry.enrollment.id}
+                entry={entry}
+                status={marks.get(entry.enrollment.id) ?? null}
+                onChange={() => void cycle(entry.enrollment.id)}
+              />
+            ))}
+          </RecordList>
+        )}
       </section>
+
+      <LessonDetails lesson={lesson} subjects={subjects} onSaved={lessonData.reload} />
+      <BackLink to={`/klasy/${classId}/dzien/${lesson.date}`} compact>
+        {t.backToDay}
+      </BackLink>
 
       {subject && !subject.archivedAt && (
         <section className="space-y-3" aria-labelledby="lesson-grades">
@@ -208,7 +232,7 @@ export function LessonPage() {
         cancelLabel={strings.cancel}
         onConfirm={async () => {
           await deleteLesson(db, lesson.id);
-          navigate(`/klasy/${classId}/dzien/${lesson.date}`);
+          void navigate(history);
         }}
       />
     </main>

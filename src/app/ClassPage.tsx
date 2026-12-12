@@ -56,14 +56,17 @@ function ClassOverview({ classId }: { classId: string }) {
       </h1>
       <nav aria-label={strings.className_}>
         <TileGrid compact>
-          <Tile to={`${base}/dzien`} icon="today" compact emphasized>
-            {t.today}
+          <Tile to={`${base}/lekcje`} icon="today" compact emphasized>
+            {t.lessonsTitle}
           </Tile>
           <Tile to={`${base}/uczniowie`} icon="student" compact emphasized>
             {strings.rosterTitle}
           </Tile>
           <Tile to={`${base}/przedmioty`} icon="subjects" compact>
             {strings.classSubjects}
+          </Tile>
+          <Tile to={`${base}/dzien`} icon="calendar" compact>
+            {t.dayLink}
           </Tile>
           <Tile to={`${base}/oceny`} icon="grades" compact>
             {t.gradebookLink}

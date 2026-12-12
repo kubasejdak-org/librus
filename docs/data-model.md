@@ -14,7 +14,7 @@ repositories must enforce integrity.
 | CatalogSubject     | id, name, normalized unique key, archivedAt                                                 |
 | Subject            | id, catalogId, classId, recorded name, archivedAt                                           |
 | TimetableSlot      | id, classId, subjectId, weekday, order, start/end time                                      |
-| Lesson             | id, classId, subjectId, date, start/end time, topic, optional slotId                        |
+| Lesson             | id, classId, subjectId, local date/time, topic, optional start instant and roster snapshot  |
 | Attendance         | id, enrollmentId, lessonId, status; unique per student and lesson; no record = not marked   |
 | Grade              | id, enrollmentId, subjectId, optional lessonId, date, value, modifier, reason, description  |
 | BehaviorEntry      | id, enrollmentId, date, kind (remark/praise), text                                          |
@@ -42,6 +42,9 @@ isolate active school data. Full reset removes all local app data and settings.
 Removing a catalogue subject hides it from new selections in all classes. Restoring it makes saved assignments available
 again. Removing a class assignment leaves historical references intact. Older databases and backups build the catalogue
 from existing subject names and retain the original class subject IDs.
+
+On-demand lessons capture their start instant and the class enrollment IDs at that time. Earlier lessons retain their
+original time range and optional timetable link. The roster snapshot and start instant are optional in older backups.
 
 Removing a student archives the enrollment in that class. Restoration requires the original register number to be
 available. Class deletion removes the class and its dependent records in one transaction. Student identities and contact

@@ -18,6 +18,8 @@ export interface Lesson {
   endTime: string;
   topic: string;
   slotId: string | null;
+  startedAt?: string; // ISO timestamp for lessons started from a subject
+  attendanceRoster?: string[]; // enrollment IDs recorded at start
 }
 
 export const ATTENDANCE_STATUSES = ["present", "absent", "late", "excused"] as const;
