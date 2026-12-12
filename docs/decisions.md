@@ -53,3 +53,14 @@ preserves the current draft and its protection against an automatic reload durin
 
 **Reason** The owner offered an on-screen keypad or opening the system numeric keyboard. In-app buttons are available
 when the unlock screen appears, independent of automatic keyboard opening. See functional requirement 9.1.
+
+## D-006 — On-demand lessons retain the existing lesson records
+
+**Date** 2026.12.12
+
+**Decision** Start lessons from their class subject and record the start instant and roster on the existing lesson
+record. Attendance continues to reference the lesson and enrollment IDs. Existing lessons keep their times and marks.
+
+**Reason** The owner requested repeated starts independent of the calendar. Recording each start separately keeps
+attendance isolated. Keeping the roster at start makes the lesson history independent of later class roster changes. See
+functional requirements 2.1–2.4.

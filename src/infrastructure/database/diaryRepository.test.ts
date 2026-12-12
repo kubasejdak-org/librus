@@ -16,12 +16,14 @@ import {
   listLessonAttendance,
   listLessons,
   listSlots,
-  markAbsentForDay,
+  cycleLessonAttendance,
+  listSubjectLessons,
+  startLesson,
   setAttendance,
   updateGrade,
   updateSlot,
 } from "./diaryRepository";
-import { addStudent, createClass, DomainError, ensureInitialData } from "./schoolRepository";
+import { addStudent, createClass, DomainError, ensureInitialData, setEnrollmentArchived } from "./schoolRepository";
 
 let db: Db;
 let name: string;
@@ -115,23 +117,45 @@ describe("lessons and attendance", () => {
     expect(await listLessonAttendance(db, lesson.id)).toEqual([]);
   });
 
-  it("marks a student absent for every lesson of the day only", async () => {
-    const { schoolClass, math, art, ann, jan } = await setup();
-    const first = await createLesson(db, schoolClass.id, "2026-11-30", lessonInput(math.id));
-    const second = await createLesson(db, schoolClass.id, "2026-11-30", lessonInput(art.id, "09:00", "09:45"));
-    const nextDay = await createLesson(db, schoolClass.id, "2026-12-01", lessonInput(math.id));
-    await setAttendance(db, first.id, ann.id, "present");
+  it("starts independent lessons at the device time and keeps their attendance rosters", async () => {
+    const { schoolClass, math, art, ann, jan, outsider } = await setup();
+    const legacy = await createLesson(db, schoolClass.id, "2026-11-29", lessonInput(math.id));
+    const first = await startLesson(db, schoolClass.id, math.id, new Date(2026, 10, 30, 8, 1, 5));
+    const second = await startLesson(db, schoolClass.id, math.id, new Date(2026, 10, 30, 8, 1, 25));
+    const otherSubject = await startLesson(db, schoolClass.id, art.id, new Date(2026, 10, 30, 8, 1, 25));
+    expect((await listSubjectLessons(db, schoolClass.id, math.id)).map((item) => item.id)).toEqual([
+      second.id,
+      first.id,
+      legacy.id,
+    ]);
+    expect(first).toMatchObject({
+      date: "2026-11-30",
+      startTime: "08:01",
+      endTime: "",
+      slotId: null,
+      attendanceRoster: [ann.id, jan.id],
+    });
 
-    expect(await markAbsentForDay(db, schoolClass.id, "2026-11-30", ann.id)).toBe(2);
-
-    expect((await listEnrollmentAttendance(db, ann.id)).map((item) => [item.lessonId, item.status]).sort()).toEqual(
-      [
-        [first.id, "absent"],
-        [second.id, "absent"],
-      ].sort(),
-    );
-    expect(await listLessonAttendance(db, nextDay.id)).toEqual([]);
+    await setEnrollmentArchived(db, ann.id, true);
+    const newcomer = await addStudent(db, schoolClass.id, { registerNumber: 1, firstName: "Ewa", lastName: "Testowa" });
+    await expect(cycleLessonAttendance(db, first.id, outsider.id)).rejects.toBeInstanceOf(DomainError);
+    await expect(cycleLessonAttendance(db, first.id, newcomer.enrollment.id)).rejects.toBeInstanceOf(DomainError);
+    for (const mark of ["present", "absent", "late"]) {
+      await cycleLessonAttendance(db, first.id, ann.id);
+      expect((await listLessonAttendance(db, first.id)).map((entry) => entry.status)).toEqual([mark]);
+    }
+    await cycleLessonAttendance(db, first.id, ann.id);
+    expect(await listLessonAttendance(db, first.id)).toEqual([]);
+    await Promise.all([cycleLessonAttendance(db, first.id, ann.id), cycleLessonAttendance(db, first.id, ann.id)]);
+    expect((await listLessonAttendance(db, first.id)).map((entry) => entry.status)).toEqual(["absent"]);
+    expect(await listLessonAttendance(db, second.id)).toEqual([]);
+    expect(await listLessonAttendance(db, otherSubject.id)).toEqual([]);
     expect(await listEnrollmentAttendance(db, jan.id)).toEqual([]);
+
+    await setAttendance(db, legacy.id, ann.id, "excused");
+    expect((await listLessonAttendance(db, legacy.id))[0].status).toBe("excused");
+    await cycleLessonAttendance(db, legacy.id, ann.id);
+    expect((await listLessonAttendance(db, legacy.id))[0].status).toBe("present");
   });
 
   it("deleting a lesson removes its attendance and keeps its grades unlinked", async () => {

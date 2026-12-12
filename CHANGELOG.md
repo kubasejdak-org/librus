@@ -34,10 +34,8 @@
 - Backups include homework, assessments, events, parents' addresses and prepared messages, and backups made by earlier
   versions can still be restored.
 - Users can build a timetable for each class with different lessons on each weekday.
-- Users can start a lesson from the timetable or outside it, change its times and subject, and record its topic.
-- Users can mark each student as present, absent, late or excused for every lesson, correct or clear the mark, and mark
-  a student absent for all lessons of a day.
-    - Students without a mark are shown as not marked.
+- Users can start multiple lessons for any class subject, see when each one started and browse its lesson history.
+- One attendance button per student cycles through present, absent, late and unmarked for each lesson.
 - Users can add, edit and delete grades from 1 to 6, optionally with + or −, with a subject, reason, description and a
   parent-notification option.
 - Users can view a class gradebook by subject, a student's grades across subjects, and a day's grades grouped by

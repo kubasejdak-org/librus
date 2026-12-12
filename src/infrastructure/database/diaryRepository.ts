@@ -1,4 +1,5 @@
-import { timesOverlap, validateGrade, validateTimes } from "@/features/diary/rules";
+import { toDateString, toTimeString } from "@/features/diary/dates";
+import { nextAttendanceMark, timesOverlap, validateGrade, validateTimes } from "@/features/diary/rules";
 import type {
   Attendance,
   AttendanceStatus,
@@ -11,7 +12,7 @@ import type {
   Weekday,
 } from "@/features/diary/types";
 import type { Db } from "./db";
-import { DomainError } from "./schoolRepository";
+import { DomainError, getClass, listRoster } from "./schoolRepository";
 
 import { requireSubjectInClass } from "./subjectRepository";
 
@@ -91,6 +92,44 @@ export async function getLesson(db: Db, id: string) {
   return db.lessons.get(id);
 }
 
+export async function listSubjectsWithLessons(db: Db, classId: string): Promise<Set<string>> {
+  const lessons = await db.lessons.where("classId").equals(classId).toArray();
+  return new Set(lessons.map((lesson) => lesson.subjectId));
+}
+
+export async function listSubjectLessons(db: Db, classId: string, subjectId: string): Promise<Lesson[]> {
+  const lessons = await db.lessons.where("[classId+subjectId]").equals([classId, subjectId]).toArray();
+  const start = (lesson: Lesson) => Date.parse(lesson.startedAt ?? `${lesson.date}T${lesson.startTime}`) || 0;
+  return lessons.sort((a, b) => start(b) - start(a));
+}
+
+export async function startLesson(db: Db, classId: string, subjectId: string, started = new Date()): Promise<Lesson> {
+  const startedAt = started.toISOString();
+  return db.transaction(
+    "rw",
+    [db.lessons, db.classes, db.subjects, db.subjectCatalog, db.enrollments, db.students],
+    async () => {
+      if (!(await getClass(db, classId))) throw new DomainError("Nie znaleziono klasy.");
+      await requireSubjectInClass(db, subjectId, classId);
+      const roster = await listRoster(db, classId);
+      const lesson: Lesson = {
+        id: newId(),
+        classId,
+        subjectId,
+        date: toDateString(started),
+        startTime: toTimeString(started),
+        endTime: "",
+        startedAt,
+        attendanceRoster: roster.map((entry) => entry.enrollment.id),
+        slotId: null,
+        topic: "",
+      };
+      await db.lessons.add(lesson);
+      return lesson;
+    },
+  );
+}
+
 export async function createLesson(
   db: Db,
   classId: string,
@@ -112,6 +151,10 @@ export async function updateLesson(db: Db, lessonId: string, input: LessonInput)
   await db.transaction("rw", [db.lessons, db.subjects, db.subjectCatalog], async () => {
     const lesson = await db.lessons.get(lessonId);
     if (!lesson) throw new DomainError("Nie znaleziono lekcji.");
+    if (lesson.startedAt) {
+      await db.lessons.update(lessonId, { topic: input.topic.trim() });
+      return;
+    }
     const times = validateTimes(input.startTime, input.endTime);
     if (!times.ok) throw new DomainError(times.error);
     await requireSubjectInClass(db, input.subjectId, lesson.classId, lesson.subjectId);
@@ -142,36 +185,43 @@ export async function listEnrollmentAttendance(db: Db, enrollmentId: string): Pr
   return db.attendance.where("enrollmentId").equals(enrollmentId).toArray();
 }
 
-export async function setAttendance(
+async function updateAttendance(
   db: Db,
   lessonId: string,
   enrollmentId: string,
-  status: AttendanceStatus,
+  change: (previous: AttendanceStatus | null) => AttendanceStatus | null,
 ): Promise<void> {
   await db.transaction("rw", [db.attendance, db.lessons, db.enrollments], async () => {
     const lesson = await db.lessons.get(lessonId);
     const enrollment = await requireEnrollment(db, enrollmentId);
     if (!lesson || lesson.classId !== enrollment.classId)
       throw new DomainError("Uczeń nie należy do klasy tej lekcji.");
+    if (lesson.attendanceRoster && !lesson.attendanceRoster.includes(enrollmentId))
+      throw new DomainError("Ucznia nie ma na liście tej lekcji.");
     const existing = await db.attendance.where("[enrollmentId+lessonId]").equals([enrollmentId, lessonId]).first();
-    if (existing) await db.attendance.update(existing.id, { status });
+    const status = change(existing?.status ?? null);
+    if (status === null) {
+      if (existing) await db.attendance.delete(existing.id);
+    } else if (existing) await db.attendance.update(existing.id, { status });
     else await db.attendance.add({ id: newId(), enrollmentId, lessonId, status });
   });
 }
 
-export async function clearAttendance(db: Db, lessonId: string, enrollmentId: string): Promise<void> {
-  await db.attendance.where("[enrollmentId+lessonId]").equals([enrollmentId, lessonId]).delete();
+export function cycleLessonAttendance(db: Db, lessonId: string, enrollmentId: string): Promise<void> {
+  return updateAttendance(db, lessonId, enrollmentId, nextAttendanceMark);
 }
 
-// A daily absence is "absent" on every lesson held that day.
-export async function markAbsentForDay(db: Db, classId: string, date: string, enrollmentId: string): Promise<number> {
-  return db.transaction("rw", [db.attendance, db.lessons, db.enrollments], async () => {
-    const enrollment = await requireEnrollment(db, enrollmentId);
-    if (enrollment.classId !== classId) throw new DomainError("Uczeń nie należy do tej klasy.");
-    const lessons = await listLessons(db, classId, date);
-    for (const lesson of lessons) await setAttendance(db, lesson.id, enrollmentId, "absent");
-    return lessons.length;
-  });
+export async function setAttendance(
+  db: Db,
+  lessonId: string,
+  enrollmentId: string,
+  status: AttendanceStatus,
+): Promise<void> {
+  await updateAttendance(db, lessonId, enrollmentId, () => status);
+}
+
+export async function clearAttendance(db: Db, lessonId: string, enrollmentId: string): Promise<void> {
+  await db.attendance.where("[enrollmentId+lessonId]").equals([enrollmentId, lessonId]).delete();
 }
 
 // Grades

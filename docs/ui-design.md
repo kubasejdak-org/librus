@@ -21,7 +21,8 @@ Appearance settings show two color swatches and a save button. The settings scre
 | Class subjects  | Checklist of catalogue subjects assigned to the class                                                      |
 | Class roster    | Numbered list with add, edit and remove actions, plus restoration from the student archive                 |
 | Student         | Grades across subjects, attendance/lateness, remarks/praise and counts; edit entries                       |
-| Lesson          | Manual lesson selection, times, topic and attendance                                                       |
+| Subject lessons | Start an on-demand lesson or open a past lesson from its history                                           |
+| Lesson          | Date and time in the title, a compact attendance list, and lesson topic                                    |
 | Gradebook       | Class/subject grid or list, grade entry; daily grades grouped by large subject heading                     |
 | Homework        | Assignment details, deadline and per-student completion                                                    |
 | Assessments     | Test/quiz date and study topics                                                                            |
@@ -37,6 +38,9 @@ accompany visible labels or have an accessible name when the action is icon-only
 See [School and students](requirements.md#1-school-and-students) for class naming modes and roster form behavior.
 Subject screens and the roster use the same list and button styling. The class subject checklist saves selections as
 they change.
+
+The lesson attendance control uses an empty square, a green check, a red cross and a yellow S. Each state also has an
+accessible text label.
 
 Pinch and double-tap zoom are disabled, so layouts must fit narrow phones (checked at 320 px) without horizontal
 scrolling. Previous and next controls always share one row.

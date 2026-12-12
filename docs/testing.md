@@ -97,8 +97,10 @@ Use the installed app and record device, browser, build identifiers and observat
 
 1. Add subjects to a class, then build a timetable with different lessons on different weekdays; try an overlapping
    lesson and confirm it is rejected.
-2. On a weekday, open "Dziś", start a lesson from the timetable and another outside the timetable; edit times and topic.
-3. Mark each attendance status, correct one mark, clear one, and use "Nieobecny cały dzień"; check the day summary.
+2. Open "Lekcje" from a class, select a subject and start two lessons for it on the same day. Start one for a different
+   subject. Check each start time, edit a topic and reopen an earlier lesson from the subject history.
+3. Cycle one student's attendance through the four states and check that marks remain independent. Check the day summary
+   and confirm that a newly enrolled student only appears in lessons started after enrollment.
 4. Add grades (with and without + or −, with and without a lesson), edit and delete one; check the gradebook, the
    student's grades by subject and the daily grades grouped by subject.
 5. Add a remark and praise to a student; check the counts, edit and delete entries.

@@ -25,12 +25,14 @@ there is no simulated clock.
 
 ### 2. Lessons and attendance
 
-- [ ] **2.1**: The user manually chooses the current lesson and enters its start and end times.
-    - The current lesson is not inferred automatically.
-- [ ] **2.2**: The user can record lesson topics and browse past days.
-- [ ] **2.3**: Attendance supports present, absent, late, excused by parents and absence for a single lesson.
-    - Open: the distinction between daily absence and single-lesson absence, and the initial unmarked state, are not yet
-      defined. Attendance must not be silently assumed.
+- [ ] **2.1**: The user selects a class subject and starts a lesson on demand. Every start creates a separate lesson,
+      even for the same subject on the same day. The title shows the date and time recorded at start.
+    - Starting a lesson requires no calendar date, timetable slot or manually entered times.
+- [ ] **2.2**: The user can browse a subject's past lessons and record lesson topics. Past daily diary entries remain
+      available in the daily view.
+- [ ] **2.3**: The attendance list starts with all students unmarked. A single control per student cycles through
+      present, absent, late and unmarked. Marks belong to the individual lesson.
+    - Previously recorded excused absences remain visible.
 - [ ] **2.4**: The user can correct or delete incorrect attendance entries.
 
 ### 3. Grades and behavior

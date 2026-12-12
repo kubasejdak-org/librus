@@ -1,7 +1,15 @@
 import { addSubject } from "@/infrastructure/database/subjectFixtures";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createLesson, addGrade, addBehavior, setAttendance, addSlot } from "@/infrastructure/database/diaryRepository";
+import {
+  createLesson,
+  startLesson,
+  cycleLessonAttendance,
+  addGrade,
+  addBehavior,
+  setAttendance,
+  addSlot,
+} from "@/infrastructure/database/diaryRepository";
 import {
   addAssessment,
   addContact,
@@ -170,6 +178,29 @@ describe("backup", () => {
     expect(await other.attendance.count()).toBe(1);
     expect(await other.behaviorEntries.count()).toBe(1);
     await other.delete();
+  });
+
+  it("round-trips an attendance roster and automatically recorded lesson start", async () => {
+    await seed(db);
+    const [schoolClass] = await db.classes.toArray();
+    const [subject] = await db.subjects.toArray();
+    const [student] = await db.enrollments.toArray();
+    const started = await startLesson(db, schoolClass.id, subject.id, new Date(2026, 11, 12, 9, 15, 20));
+    await cycleLessonAttendance(db, started.id, student.id);
+    const backup = await createBackup(db, "test");
+    const restored = parseBackupText(JSON.stringify(backup));
+    expect(restored.data.lessons.find((item) => item.id === started.id)).toEqual(started);
+    expect(restored.data.attendance.find((item) => item.lessonId === started.id)).toMatchObject({
+      status: "present",
+      enrollmentId: student.id,
+    });
+
+    started.attendanceRoster = ["unknown-enrollment"];
+    const malformed = {
+      ...backup,
+      data: { ...backup.data, lessons: [started, ...backup.data.lessons.filter((item) => item.id !== started.id)] },
+    };
+    expect(() => parseBackup(malformed)).toThrow(/powiązania/);
   });
 
   it("replaces existing data on restore", async () => {

@@ -19,6 +19,17 @@ export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
   excused: "Usprawiedliwiony",
 };
 
+const nextMark: Record<AttendanceStatus, AttendanceStatus | null> = {
+  present: "absent",
+  absent: "late",
+  late: null,
+  excused: "present",
+};
+
+export function nextAttendanceMark(status: AttendanceStatus | null): AttendanceStatus | null {
+  return status === null ? "present" : nextMark[status];
+}
+
 export function validateTimes(start: string, end: string): ValidationResult<{ start: string; end: string }> {
   if (!TIME_PATTERN.test(start) || !TIME_PATTERN.test(end)) {
     return { ok: false, error: "Podaj godziny w formacie GG:MM." };
